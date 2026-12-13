@@ -43,6 +43,10 @@ RUN --mount=type=cache,id=overmark-pnpm-store,target=/pnpm/store \
     pnpm --filter @overmark/server deploy --prod --store-dir /pnpm/store /out && \
     node apps/server/scripts/image.mjs /out /app
 
+# Node's licence text. Only some architectures' node:alpine images carry it, and it is the same
+# for all, so read it from the build platform's image.
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS node-license
+
 # --- extract the target architecture's runtime ------------------------------------------------
 # Use the official Alpine Node binary (including ICU), minus debug and static symbols. Copy
 # its matching musl loader and shared libraries, not Debian build tools or native addons.
@@ -53,8 +57,8 @@ RUN set -eu; \
     mkdir -p /rootfs/etc /rootfs/lib /rootfs/usr/bin /rootfs/usr/lib /rootfs/usr/local/bin; \
     strip -o /rootfs/usr/local/bin/node /usr/local/bin/node; \
     chmod 755 /rootfs/usr/local/bin/node; \
-    cp -a /usr/local/bin/docker-entrypoint.sh /usr/local/bin/nodejs /rootfs/usr/local/bin/; \
-    cp -a /usr/local/LICENSE /rootfs/usr/local/; \
+    cp -a /usr/local/bin/docker-entrypoint.sh /rootfs/usr/local/bin/; \
+    ln -s node /rootfs/usr/local/bin/nodejs; \
     cp -a /lib/ld-musl-*.so.1 /lib/libc.musl-*.so.1 /rootfs/lib/; \
     cp -a /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /usr/lib/libatomic.so.* /rootfs/usr/lib/; \
     cp -a /bin /home /rootfs/; \
@@ -65,6 +69,7 @@ RUN set -eu; \
 # --- runtime ---------------------------------------------------------------------------------
 FROM scratch
 COPY --from=runtime /rootfs/ /
+COPY --from=node-license /usr/local/LICENSE /usr/local/LICENSE
 ARG VERSION=dev
 
 LABEL org.opencontainers.image.title="Overmark" \
