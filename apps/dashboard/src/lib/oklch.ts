@@ -1,5 +1,5 @@
-// OKLCH → sRGB → WCAG 2 relative luminance and contrast (restyle design §3.3), the maths of
-// .xano/tmp/shadcn-design/contrast.mjs. Used by theme.test.ts to check the palette.
+// OKLCH → sRGB → WCAG 2 relative luminance and contrast. Used by theme.test.ts to check the
+// palette.
 
 function toLinearSrgb(l: number, c: number, h: number): [number, number, number] {
   const hr = (h * Math.PI) / 180;

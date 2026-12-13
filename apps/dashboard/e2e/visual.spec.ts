@@ -3,9 +3,8 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, signIn, test } from "./fixtures";
 
-// Dashboard design §11.3 `visual`: screenshots of key screens × 3 widths × 2 themes into
-// `test-results/shots` for review. Not compared (no pixel baselines). OVERMARK_SHOTS_DIR sends
-// them elsewhere (the part C review keeps its set under .xano/tmp/dash-c/shots).
+// Screenshots of key screens × 3 widths × 2 themes into `test-results/shots` for review. Not
+// compared (no pixel baselines). OVERMARK_SHOTS_DIR sends them elsewhere.
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 844 },

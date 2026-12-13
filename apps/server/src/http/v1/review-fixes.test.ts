@@ -32,8 +32,7 @@ import { databaseReachable } from "../../test-db";
 import type { Captcha } from "../captcha";
 import type { RateLimits } from "../rate-limit";
 
-// The behaviour findings of the comments review (.xano/docs/2026-11-16-comments-review.md),
-// each reproduced as the review did it: M1, M4, L1, L2, L3, L4, L8 (callers), L9, L10 and the
+// The behaviour findings of the comments review, each reproduced as the review did it: M1, M4, L1, L2, L3, L4, L8 (callers), L9, L10 and the
 // rendering section's `nosniff`.
 
 const reachable = await databaseReachable();

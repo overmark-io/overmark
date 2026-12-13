@@ -33,7 +33,7 @@ test.describe("safety @cross", () => {
     await expect(thread(page)).toContainText('<img src=x onerror="window.__xss=1">');
     // Opening the thread marks it read (POST …/read). Navigating while that request is in
     // flight cancels it, and WebKit logs a cancelled cross-origin fetch as "Fetch API cannot load
-    // … due to access control checks" (seen locally in .xano/tmp/s7-fixes). The row loses its
+    // … due to access control checks". The row loses its
     // unread mark once the request is done.
     await expect(row).not.toHaveClass(/is-unread/);
 

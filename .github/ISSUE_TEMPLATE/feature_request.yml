@@ -1,0 +1,21 @@
+name: Idea or feature request
+description: Something Overmark should do that it doesn't.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The problem, not the solution. Who runs into it and how often?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you imagine it working. Optional.
+  - type: textarea
+    id: now
+    attributes:
+      label: What you do today
+      description: A workaround, another tool, or nothing.

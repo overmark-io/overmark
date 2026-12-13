@@ -18,8 +18,7 @@ import {
   widget,
 } from "./fixtures";
 
-// Fixes from the widget review (.xano/docs/2026-11-16-widget-review.md, deviations C1–C14 of the
-// widget design): each test failed before its fix.
+// Fixes from the widget review (C1–C14): each test failed before its fix.
 
 const failPost = (page: Page) =>
   page.route("**/api/v1/w/*/comments", (r) =>

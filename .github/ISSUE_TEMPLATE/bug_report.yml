@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in Overmark doesn't work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problem? Don't file it here. See SECURITY.md.
+        Install or deploy trouble? Use this form too and pick "Installing or upgrading" below.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Widget (on the site)
+        - Dashboard
+        - Installing or upgrading
+        - Email
+        - Screenshots or storage
+        - REST API
+        - MCP
+        - Webhooks
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The "version" field of https://<your instance>/api/health
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: deploy
+    attributes:
+      label: How you run it
+      options:
+        - docker-compose.yml with Caddy
+        - Coolify
+        - Other Docker setup
+        - Local development
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device (for widget and dashboard bugs)
+      placeholder: Browser version, operating system, device; note emulation if used
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: |
+        `docker compose logs overmark` around the time it happened, and the browser console if it's
+        a widget or dashboard bug. Remove secrets, invite links, email addresses, API keys and client data first.
+      render: text

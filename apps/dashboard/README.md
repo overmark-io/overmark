@@ -1,7 +1,6 @@
 # @overmark/dashboard
 
-The Overmark dashboard: a React single-page app that the server serves at `/`. Design:
-`.xano/docs/2026-11-17-dashboard-design.md`.
+The Overmark dashboard: a React single-page app that the server serves at `/`.
 
 ## Run it with hot reload
 
