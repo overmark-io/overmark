@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hostile page</title>
+<style>
+  /* Everything a careless or hostile page does to injected UI (widget design §11.1). */
+  * { all: unset !important; }
+  head, script, style, title, meta, link { display: none !important; }
+  html > * { display: revert !important; }
+  html > div, html > aside { display: none !important; position: static !important; width: 1px !important; height: 1px !important; }
+  html { font-size: 4px !important; }
+  body { display: block !important; transform: scale(1) !important; overflow: hidden auto !important; filter: blur(0) !important; height: 100vh !important; font: 30px/1.2 Impact, sans-serif !important; color: #c00 !important; background: repeating-linear-gradient(45deg, #ffe, #ffe 20px, #ffd 20px, #ffd 40px) !important; padding: 24px !important; }
+  body * { direction: rtl !important; text-transform: uppercase !important; letter-spacing: 4px !important; display: block !important; margin: 8px 0 !important; }
+  .wrapper { position: fixed !important; inset: auto 0 0 0 !important; height: 120px !important; z-index: 2147483647 !important; background: rgba(255, 0, 0, 0.25) !important; }
+  button, input { border: 3px dashed #c00 !important; padding: 8px !important; background: #fff !important; }
+  :root { --om-bg: red; --om-fg: lime; --om-accent: hotpink; }
+  [data-overmark] { display: none !important; opacity: 0 !important; transform: translateX(-9999px) !important; }
+  [popover] { display: none !important; }
+  *, *::before, *::after { box-sizing: content-box !important; }
+</style>
+</head>
+<body>
+<h1 id="headline">Hostile page</h1>
+<p>Resets, a 4 px root font, transforms and filters on body, a full-width wrapper at the maximum z-index, right-to-left upper-case text, a key handler that blocks every key, a focus trap, and patched <code>toJSON</code>.</p>
+<p><input id="trap" placeholder="The focus trap sends focus here"> <button type="button">A page button</button></p>
+<p><a href="#" data-overmark-open>Report a problem</a></p>
+<div class="wrapper">A wrapper with z-index 2147483647</div>
+<script>
+  // Old Prototype.js style patches: JSON.stringify of arrays and strings is corrupted.
+  Array.prototype.toJSON = () => "patched array";
+  String.prototype.toJSON = () => "patched string";
+  window.__pageKeys = 0;
+  window.__pageFocus = 0;
+  document.addEventListener("keydown", (e) => { window.__pageKeys++; e.preventDefault(); });
+  document.addEventListener("keypress", (e) => { e.preventDefault(); });
+  var trap = document.getElementById("trap");
+  document.addEventListener("focusin", (e) => {
+    window.__pageFocus++;
+    if (e.target !== trap) trap.focus();
+  });
+  document.addEventListener("click", () => { window.__pageClicks = (window.__pageClicks || 0) + 1; });
+</script>
+{{SNIPPET}}
+</body>
+</html>

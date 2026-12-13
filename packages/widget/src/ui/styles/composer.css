@@ -1,0 +1,66 @@
+/* The composer (widget design §10.3, §10.4): 320 px beside the picked point, a sheet on narrow
+   screens; for a whole-page comment, in the toolbar's corner. */
+
+.composer {
+  width: 320px;
+  max-height: min(520px, calc(var(--om-h) - 24px));
+}
+
+.composer.composer-page {
+  inset: var(--om-edge);
+  margin: var(--om-pm);
+  height: fit-content;
+  max-height: min(520px, calc(var(--om-h) - 92px - var(--om-tg, 0px)));
+  visibility: visible;
+  transform-origin: var(--om-o);
+}
+
+.composer .layer-head {
+  padding: 4px 4px 0 12px;
+}
+
+.composer-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 8px 8px;
+  overflow: auto;
+}
+
+.composer-foot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.composer-foot .hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+/* The counter ticks as you type: tabular digits (code review N4). */
+.composer-foot .count {
+  font-variant-numeric: tabular-nums;
+}
+
+.composer-foot .count.over {
+  color: var(--om-danger);
+}
+
+@media (pointer: coarse) {
+  .send-hint {
+    visibility: hidden;
+  }
+}
+
+.narrow :is(.composer, .composer.composer-page) {
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-height: calc(var(--om-h) * 0.85);
+  visibility: visible;
+  padding-bottom: env(safe-area-inset-bottom);
+}

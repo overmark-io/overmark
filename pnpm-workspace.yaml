@@ -1,0 +1,26 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - "@better-auth/api-key@1.7.25"
+  - "@better-auth/core@1.7.25"
+  - "@better-auth/drizzle-adapter@1.7.25"
+  - "@better-auth/kysely-adapter@1.7.25"
+  - "@better-auth/memory-adapter@1.7.25"
+  - "@better-auth/mongo-adapter@1.7.25"
+  - "@better-auth/prisma-adapter@1.7.25"
+  - "@better-auth/telemetry@1.7.25"
+  - better-auth@1.7.25
+  - auth@1.7.25
+overrides:
+  # Dependabot alert 1 (GHSA-67mh-4wv8-2f99): drizzle-kit 0.31.11, the latest stable, still
+  # depends on the deprecated @esbuild-kit/esm-loader, whose core-utils pins esbuild ~0.18.20.
+  # drizzle-kit never loads it (it uses tsx); the same esbuild drizzle-kit itself uses is fine.
+  # Drop this once drizzle-kit 1.0 is out and in use.
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
+  # Dependabot alerts 3, 5 and 6 (cross-spawn < 7.1.1): @modelcontextprotocol/client (a dev
+  # dependency of the server's MCP tests) asks for ^7.0.5 up to its latest release, 2.5.0, so the
+  # lockfile kept 7.0.6. Drop this once a client release requires ^7.1.1.
+  "@modelcontextprotocol/client>cross-spawn": ^7.1.1

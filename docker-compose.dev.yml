@@ -1,0 +1,27 @@
+# OPTIONAL. Local development does not need Docker: point DATABASE_URL at a native Postgres and
+# run `pnpm db:create`. Use this file only if you prefer Postgres in a container:
+# `pnpm db:docker:up` / `pnpm db:docker:down`, then set DATABASE_URL (and TEST_DATABASE_URL)
+# to postgres://overmark:overmark@localhost:54329/overmark. Port 54329 avoids clashing with a
+# Postgres already on 5432.
+name: overmark-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: overmark
+      POSTGRES_PASSWORD: overmark
+      POSTGRES_DB: overmark
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - overmark-dev-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U overmark -d overmark"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  overmark-dev-pg:

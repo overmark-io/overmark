@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frames</title>
+<link rel="stylesheet" href="/demo.css">
+<style>iframe { width: 100%; height: 420px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }</style>
+</head>
+<body>
+<main>
+  <h1>Embedded frames</h1>
+  <p>Same origin (this copy of the widget stays dormant in the frame):</p>
+  <iframe src="/plain" title="Same-origin frame"></iframe>
+  <p>Another origin (not an allowed domain):</p>
+  <iframe src="{{FOREIGN}}/plain" title="Cross-origin frame"></iframe>
+</main>
+{{SNIPPET}}
+</body>
+</html>

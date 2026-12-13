@@ -1,0 +1,100 @@
+/* Generated from packages/shared/src/tokens.ts by packages/shared/scripts/tokens.ts: do not edit.
+   Imported by index.css after tokens.css. */
+.root {
+  --om-bg: oklch(1 0 0);
+  --om-bg-2: oklch(0.967 0.002 286);
+  --om-bg-3: oklch(0.94 0.002 286);
+  --om-fg: oklch(0.24 0.004 286);
+  --om-fg-2: oklch(0.5 0.005 286);
+  --om-fg-3: oklch(0.557 0.005 286);
+  --om-line: oklch(0.94 0.002 286);
+  --om-field: oklch(0.86 0.004 286);
+  --om-focus: oklch(0.556 0.172 259);
+  --om-accent: oklch(0.24 0.004 286);
+  --om-accent-hover: oklch(0.35 0.005 286);
+  --om-on-accent: oklch(1 0 0);
+  --om-danger: oklch(0.541 0.188 34);
+  --om-on-danger: oklch(1 0 0);
+  --om-warn: oklch(0.515 0.123 58);
+  --om-ok: oklch(0.513 0.12 154);
+  --om-unread: oklch(0.503 0.169 259);
+  --om-mention: oklch(0.488 0.151 38);
+  --om-mention-bg: oklch(0.959 0.018 43);
+  --om-status-open: oklch(0.503 0.169 259);
+  --om-status-progress: oklch(0.536 0.128 58);
+  --om-status-resolved: oklch(0.513 0.12 154);
+  --om-status-pending: oklch(0.5 0.005 286);
+  --om-status-failed: oklch(0.541 0.188 34);
+  --om-on-status: oklch(1 0 0);
+  --om-shadow-2: 0 0 0 0.5px oklch(0 0 0 / 0.08), 0 8px 24px -6px oklch(0 0 0 / 0.14), 0 2px 6px -2px oklch(0 0 0 / 0.06);
+  --om-pin-open: oklch(0.503 0.169 259);
+  --om-pin-progress: oklch(0.536 0.128 58);
+  --om-pin-resolved: oklch(0.513 0.12 154);
+  --om-pin-pending: oklch(0.5 0.005 286);
+  --om-pin-failed: oklch(0.541 0.188 34);
+  --om-pin-unread: oklch(0.503 0.169 259);
+  --om-pin-ink: oklch(0.24 0.004 286);
+  --om-on-pin: oklch(1 0 0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :host(:not([data-theme="light"])) .root {
+    color-scheme: dark;
+    --om-bg: oklch(0.192 0.004 286);
+    --om-bg-2: oklch(0.223 0.006 286);
+    --om-bg-3: oklch(0.257 0.006 286);
+    --om-fg: oklch(0.932 0.003 286);
+    --om-fg-2: oklch(0.705 0.006 286);
+    --om-fg-3: oklch(0.635 0.006 286);
+    --om-line: oklch(0.287 0.007 286);
+    --om-field: oklch(0.335 0.007 286);
+    --om-focus: oklch(0.685 0.166 261);
+    --om-accent: oklch(0.932 0.003 286);
+    --om-accent-hover: oklch(1 0 0);
+    --om-on-accent: oklch(0.201 0.004 286);
+    --om-danger: oklch(0.758 0.145 29);
+    --om-on-danger: oklch(0.201 0.004 286);
+    --om-warn: oklch(0.823 0.136 68);
+    --om-ok: oklch(0.789 0.106 157);
+    --om-unread: oklch(0.72 0.135 257);
+    --om-mention: oklch(0.806 0.112 34);
+    --om-mention-bg: oklch(0.271 0.028 37);
+    --om-status-open: oklch(0.72 0.135 257);
+    --om-status-progress: oklch(0.823 0.136 68);
+    --om-status-resolved: oklch(0.789 0.106 157);
+    --om-status-pending: oklch(0.705 0.006 286);
+    --om-status-failed: oklch(0.758 0.145 29);
+    --om-on-status: oklch(0.201 0.004 286);
+    --om-shadow-2: 0 0 0 0.5px oklch(1 0 0 / 0.12), 0 12px 32px -8px oklch(0 0 0 / 0.6);
+  }
+}
+
+:host([data-theme="dark"]) .root {
+  color-scheme: dark;
+  --om-bg: oklch(0.192 0.004 286);
+  --om-bg-2: oklch(0.223 0.006 286);
+  --om-bg-3: oklch(0.257 0.006 286);
+  --om-fg: oklch(0.932 0.003 286);
+  --om-fg-2: oklch(0.705 0.006 286);
+  --om-fg-3: oklch(0.635 0.006 286);
+  --om-line: oklch(0.287 0.007 286);
+  --om-field: oklch(0.335 0.007 286);
+  --om-focus: oklch(0.685 0.166 261);
+  --om-accent: oklch(0.932 0.003 286);
+  --om-accent-hover: oklch(1 0 0);
+  --om-on-accent: oklch(0.201 0.004 286);
+  --om-danger: oklch(0.758 0.145 29);
+  --om-on-danger: oklch(0.201 0.004 286);
+  --om-warn: oklch(0.823 0.136 68);
+  --om-ok: oklch(0.789 0.106 157);
+  --om-unread: oklch(0.72 0.135 257);
+  --om-mention: oklch(0.806 0.112 34);
+  --om-mention-bg: oklch(0.271 0.028 37);
+  --om-status-open: oklch(0.72 0.135 257);
+  --om-status-progress: oklch(0.823 0.136 68);
+  --om-status-resolved: oklch(0.789 0.106 157);
+  --om-status-pending: oklch(0.705 0.006 286);
+  --om-status-failed: oklch(0.758 0.145 29);
+  --om-on-status: oklch(0.201 0.004 286);
+  --om-shadow-2: 0 0 0 0.5px oklch(1 0 0 / 0.12), 0 12px 32px -8px oklch(0 0 0 / 0.6);
+}

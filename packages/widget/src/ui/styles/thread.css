@@ -1,0 +1,400 @@
+/* Thread popover (widget design §7, §10.3, §10.4): 340 px beside its pin, positioned by the
+   tracker's pass through `transform`; docked to the panel when it has no pin; a bottom sheet on
+   narrow screens. */
+
+/* A layer beside a pin: hidden until the tracker's pass has placed it. */
+.thread,
+.composer,
+.cluster-list {
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  transform-origin: top left;
+}
+
+.placed {
+  visibility: visible;
+}
+
+.thread {
+  width: 340px;
+  max-height: min(560px, calc(var(--om-h) - 24px));
+}
+
+/* Docked: beside the panel on its inner side, aligned with it (§14). */
+.thread.docked {
+  inset: var(--om-edge);
+  margin: var(--om-tm);
+  height: fit-content;
+  max-height: min(560px, calc(var(--om-h) - 92px - var(--om-tg, 0px)));
+  visibility: visible;
+  transform-origin: var(--om-o);
+}
+
+.thread-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 6px 6px 6px 8px;
+  border-bottom: var(--om-hair) solid var(--om-line);
+  flex: none;
+}
+
+.thread-head > * {
+  flex: none;
+}
+
+/* Room for the 40 px hit areas of the 28 px header buttons (restyle review S3): text buttons are
+   wider than 40 already and only grow up and down; icon-only ones grow 6 px each way, so they keep
+   4 px of margin (12 px between two of them). Assign never shrinks under its 40 px target. */
+@media (pointer: fine) {
+  .thread-head {
+    gap: 4px;
+  }
+  .thread-head .btn.small.icon-only {
+    margin: 0 4px;
+  }
+  .thread-head .menu-anchor:has(.assign-btn) {
+    min-width: 40px;
+  }
+  .thread-head .assign-btn {
+    min-width: 40px;
+  }
+}
+
+/* The assignee's name gives way first, so Close always stays inside the popover. */
+.thread-head .grow,
+.thread-head .menu-anchor:has(.assign-btn) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.thread-head .grow {
+  flex-grow: 1;
+}
+
+.thread-head + .field-error {
+  padding: 6px 12px;
+  border-bottom: var(--om-hair) solid var(--om-line);
+}
+
+.status-badge,
+.status-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.status-badge {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--om-bg-2);
+}
+
+.status-btn {
+  background: var(--om-bg-2);
+}
+
+.status-btn .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--om-fg-2);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex: none;
+  background: var(--om-status-open);
+}
+
+.s-in_progress .dot,
+.dot.s-in_progress {
+  background: var(--om-status-progress);
+}
+
+.s-resolved .dot,
+.dot.s-resolved {
+  background: var(--om-status-resolved);
+}
+
+.dot.s-open {
+  background: var(--om-status-open);
+}
+
+.status-badge.s-in_progress {
+  color: var(--om-warn);
+}
+
+.status-badge.s-resolved {
+  color: var(--om-ok);
+}
+
+.assign-btn {
+  max-width: 128px;
+  min-width: 0;
+}
+
+.assignee {
+  font-weight: 500;
+}
+
+.menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Menus of a layer float in the root, outside the layer that would clip them; `Menu.tsx` places
+   them at their trigger (below, or above when there is no room). */
+.menu.floating {
+  bottom: auto;
+  right: auto;
+  width: 200px;
+  max-height: 260px;
+  overflow: auto;
+  transform-origin: top left;
+  z-index: 6;
+}
+
+.menu-item .grow {
+  text-align: left;
+}
+
+.menu-item .dot {
+  margin: 0 4px;
+}
+
+.thread-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+.entry {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.entry-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.entry-head .author {
+  flex: 0 1 auto;
+}
+
+.entry-head .menu-anchor {
+  margin-left: auto;
+}
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--om-bg-3);
+  color: var(--om-fg);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.edited {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+.body {
+  padding-left: 32px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Mentions in the redline, as in the dashboard (restyle design §3.1, §8.4). */
+.mention {
+  padding: 0 2px;
+  border-radius: 5px;
+  background: var(--om-mention-bg);
+  color: var(--om-mention);
+  font-weight: 500;
+}
+
+/* A reply's ⋯ is in the tab order and visible on touch; on fine pointers quiet until the row is
+   hovered or focused. */
+.row-more {
+  color: var(--om-fg-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row-more {
+    color: var(--om-fg-3);
+  }
+  .entry:hover .row-more,
+  .entry:focus-within .row-more {
+    color: var(--om-fg-2);
+  }
+}
+
+.entry.pending .body {
+  color: var(--om-fg-2);
+}
+
+.not-sent {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-left: 32px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-danger);
+}
+
+.not-sent .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: var(--om-bg-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entry .meta,
+.entry .confirm,
+.entry .editor {
+  margin-left: 32px;
+}
+
+.skeleton-replies {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 32px;
+}
+
+.reply-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 8px;
+  border-top: var(--om-hair) solid var(--om-line);
+  flex: none;
+}
+
+.reply-box .send {
+  flex: none;
+  width: var(--om-control);
+  min-height: var(--om-control);
+  height: var(--om-control);
+  margin-bottom: 3px;
+}
+
+/* The mention field and its list (§7.4). */
+.mention-input {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.reply-box .mention-input {
+  flex: 1;
+}
+
+.textarea {
+  resize: none;
+  min-height: var(--om-touch);
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mention-list {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(6 * 36px + 8px);
+  margin-top: 4px;
+  padding: 4px;
+  overflow: auto;
+  border-radius: 10px;
+  background: var(--om-bg);
+  box-shadow: var(--om-shadow-2);
+}
+
+/* In the reply box the list opens upwards, above the field. */
+.reply-box .mention-list {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  margin: 0;
+  z-index: 1;
+}
+
+.mention-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: max(36px, var(--om-touch));
+  padding: 0 10px;
+  border-radius: 5px;
+}
+
+.mention-option .name {
+  flex: 0 1 auto;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.mention-option.active {
+  background: var(--om-bg-2);
+}
+
+.mention-empty {
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+.narrow :is(.thread, .thread.docked) {
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-height: calc(var(--om-h) * 0.7);
+  visibility: visible;
+  padding-bottom: env(safe-area-inset-bottom);
+}

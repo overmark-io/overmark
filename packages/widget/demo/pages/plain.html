@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Coffee · Plain</title>
+<link rel="stylesheet" href="/demo.css">
+</head>
+<body>
+<header class="site">
+  <a class="logo" href="/" id="logo">Northwind</a>
+  <nav aria-label="Main">
+    <a href="/plain#beans">Beans</a>
+    <a href="/plain#brewing">Brewing</a>
+    <a href="/plain?v=2">Version 2</a>
+    <a href="/">Demo index</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <h1 id="headline">Coffee roasted the week you drink it</h1>
+      <p data-testid="hero-copy">Small batches from three farms we visit every year. Shipped on Mondays, at your door by Wednesday.</p>
+      <p>
+        <button class="btn" type="button" data-testid="subscribe">Start a subscription</button>
+        <a class="btn ghost" href="#beans">See the beans</a>
+      </p>
+    </div>
+    <img src="/hero.svg" width="480" height="320" alt="A bag of coffee beans on a table">
+  </section>
+
+  <section class="feedback" aria-label="Feedback">
+    <a href="#" data-overmark-open data-overmark-mode="bug" id="report-bug">Report a problem with this page</a>
+    <a href="#overmark" id="hash-link">Leave feedback (#overmark)</a>
+  </section>
+
+  <h2 id="beans">This month's beans</h2>
+  <div class="cards">
+    <article class="card" data-testid="bean-1"><h3>Huila, Colombia</h3><p>Red apple, panela, a long cocoa finish.</p></article>
+    <article class="card" data-testid="bean-2"><h3>Sidama, Ethiopia</h3><p>Bergamot and peach; bright, tea-like body.</p></article>
+    <article class="card" data-testid="bean-3"><h3>Cerrado, Brazil</h3><p>Roasted hazelnut, milk chocolate, low acidity.</p></article>
+  </div>
+
+  <h2 id="brewing">Brewing</h2>
+  <p>Use 60 grams per litre, water just off the boil, and give it four minutes.
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-label="Timer" role="img"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2 2M9 2h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </p>
+
+  <form class="signup" id="signup" onsubmit="return false">
+    <label>Email address <input type="email" name="email" placeholder="you@example.com"></label>
+    <label>First name <input type="text" name="first" placeholder="Ada"></label>
+    <button class="btn" type="submit">Join the list</button>
+  </form>
+</main>
+<footer class="site">Northwind Coffee · a demo page for Overmark</footer>
+{{SNIPPET}}
+</body>
+</html>

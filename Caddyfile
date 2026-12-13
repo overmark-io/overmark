@@ -1,0 +1,11 @@
+# Used by docker-compose.yml. DOMAIN and ADMIN_EMAIL come from .env.
+# Caddy gets and renews the TLS certificate for DOMAIN on its own; ports 80 and 443 must be
+# reachable from the internet and DOMAIN's DNS must point at this server.
+{
+	email {$ADMIN_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy overmark:3000
+}

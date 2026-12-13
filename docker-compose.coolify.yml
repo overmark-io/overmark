@@ -1,0 +1,76 @@
+# Overmark on Coolify: + New → Public Repository → this repo, Build Pack "Docker Compose",
+# Docker Compose Location /docker-compose.coolify.yml. See docs/COOLIFY.md.
+#
+# Coolify generates every value below (magic SERVICE_* variables) and owns the proxy, so there
+# is no Caddy/Traefik service and no published port here.
+
+services:
+  overmark:
+    image: ghcr.io/overmark-io/overmark:${OVERMARK_VERSION:-latest}
+    environment:
+      # Domain for this service, routed by Coolify's proxy to container port 3000.
+      - SERVICE_FQDN_OVERMARK_3000
+      - PUBLIC_URL=${SERVICE_URL_OVERMARK}
+      - DATABASE_URL=postgres://overmark:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/overmark
+      - AUTH_SECRET=${SERVICE_BASE64_64_AUTHSECRET}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      # Empty: the first account to sign up becomes the instance admin.
+      - INSTANCE_ADMIN_EMAIL=${INSTANCE_ADMIN_EMAIL:-}
+      - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-1}
+      - OVERMARK_CLOUD=${OVERMARK_CLOUD:-false}
+      - OVERMARK_BILLING=${OVERMARK_BILLING:-false}
+      # Email (invites, verification, password reset). Empty SMTP_HOST turns email off.
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_SECURE=${SMTP_SECURE:-}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+      # Seconds a person's updates are collected before one notification email (default 300).
+      - NOTIFY_DIGEST_SECONDS=${NOTIFY_DIGEST_SECONDS:-}
+      # Private hosts and CIDRs webhooks may reach, e.g. n8n,10.0.5.0/24. Empty: public https only.
+      - WEBHOOK_ALLOWED_HOSTS=${WEBHOOK_ALLOWED_HOSTS:-}
+      # Screenshots. Unset STORAGE_DRIVER: local disk in /data (the overmark-data volume below,
+      # kept across redeploys), or s3 when S3_BUCKET is set. See docs/COOLIFY.md.
+      - STORAGE_DRIVER=${STORAGE_DRIVER:-}
+      - S3_BUCKET=${S3_BUCKET:-}
+      - S3_REGION=${S3_REGION:-}
+      - S3_ENDPOINT=${S3_ENDPOINT:-}
+      - S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID:-}
+      - S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}
+      - S3_SESSION_TOKEN=${S3_SESSION_TOKEN:-}
+      - S3_FORCE_PATH_STYLE=${S3_FORCE_PATH_STYLE:-}
+      - S3_PREFIX=${S3_PREFIX:-}
+    volumes:
+      - overmark-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      - POSTGRES_USER=overmark
+      - POSTGRES_PASSWORD=${SERVICE_PASSWORD_POSTGRES}
+      - POSTGRES_DB=overmark
+    volumes:
+      - overmark-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U overmark -d overmark"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  overmark-data:
+  overmark-postgres-data:

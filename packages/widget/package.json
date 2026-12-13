@@ -1,0 +1,30 @@
+{
+  "name": "@overmark/widget",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "node ../shared/scripts/tokens.ts && node build.ts",
+    "dev": "node ../shared/scripts/tokens.ts && node build.ts --watch",
+    "demo": "node demo/start.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "e2e": "playwright test -c e2e/playwright.config.ts"
+  },
+  "dependencies": {
+    "@medv/finder": "4.0.2",
+    "modern-screenshot": "4.7.0",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@overmark/shared": "workspace:*",
+    "@playwright/test": "1.65.1",
+    "@types/jsdom": "30.0.0",
+    "@types/node": "26.6.6",
+    "axe-core": "4.14.0",
+    "jsdom": "31.0.1",
+    "postgres": "4.1.1",
+    "terser": "5.51.4",
+    "vite": "8.3.8"
+  }
+}

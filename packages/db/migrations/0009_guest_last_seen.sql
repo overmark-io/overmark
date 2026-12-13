@@ -1,0 +1,1 @@
+CREATE INDEX "project_guest_project_seen_idx" ON "project_guest" USING btree ("project_id","last_seen_at" DESC NULLS LAST,"id" DESC NULLS LAST);

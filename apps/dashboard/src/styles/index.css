@@ -1,0 +1,229 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "./shadcn-variants.css";
+@import "./theme.css";
+@import "./fonts.css";
+@import "./app.css";
+
+/* Scan src/ only, components/ui included. */
+@source "../";
+
+/* Tailwind's `dark:` follows the same condition as the theme: the
+   server-painted `data-theme`, else the system. Our code never writes `dark:`; it reads tokens. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+@custom-variant coarse (@media (pointer: coarse));
+@custom-variant fine (@media (pointer: fine));
+
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-canvas: var(--canvas);
+  --color-faint: var(--faint);
+  --color-unread: var(--unread);
+  --color-mention: var(--mention);
+  --color-mention-bg: var(--mention-bg);
+  --color-status-open: var(--status-open);
+  --color-status-progress: var(--status-progress);
+  --color-status-resolved: var(--status-resolved);
+  --color-on-status: var(--on-status);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-strong: var(--warn-strong);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
+  --color-avatar-6: var(--avatar-6);
+  --color-avatar-fg-1: var(--avatar-fg-1);
+  --color-avatar-fg-2: var(--avatar-fg-2);
+  --color-avatar-fg-3: var(--avatar-fg-3);
+  --color-avatar-fg-4: var(--avatar-fg-4);
+  --color-avatar-fg-5: var(--avatar-fg-5);
+  --color-avatar-fg-6: var(--avatar-fg-6);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: oklch(1 0 0);
+  --color-black: oklch(0 0 0);
+
+  --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* One scale: 13 px app text, 12 px meta, two weights (400, 500). */
+  --text-*: initial;
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-control: 13px;
+  --text-control--line-height: 18px;
+  --text-control--font-weight: 500;
+  --text-control--letter-spacing: -0.005em;
+  --text-body: 13px;
+  --text-body--line-height: 20px;
+  --text-body--letter-spacing: -0.005em;
+  --text-read: 14px;
+  --text-read--line-height: 22px;
+  --text-heading: 14px;
+  --text-heading--line-height: 20px;
+  --text-heading--font-weight: 500;
+  --text-heading--letter-spacing: -0.005em;
+  --text-title: 22px;
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.015em;
+  --text-title--font-weight: 500;
+  --text-display: 26px;
+  --text-display--line-height: 32px;
+  --text-display--letter-spacing: -0.02em;
+  --text-display--font-weight: 500;
+  /* Board column heads only. */
+  --text-caps: 11px;
+  --text-caps--line-height: 16px;
+  --text-caps--font-weight: 500;
+  --text-caps--letter-spacing: 0.06em;
+  --text-code: 12px;
+  --text-code--line-height: 18px;
+  --text-code-lg: 13px;
+  --text-code-lg--line-height: 20px;
+  --text-entry: 16px;
+  --text-entry--line-height: 24px;
+
+  /* Corner radii, from tokens.ts. `rounded-xl` is the app panel. */
+  --radius-*: initial;
+  --radius: var(--shape-md);
+  --radius-xs: 4px;
+  --radius-sm: var(--shape-sm);
+  --radius-md: var(--shape-md);
+  --radius-lg: var(--shape-lg);
+  --radius-xl: var(--shape-panel);
+  --radius-full: var(--shape-full);
+
+  --ease-out: var(--ease-out);
+  --ease-in: var(--ease-in);
+
+  --shadow-*: initial;
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    background: var(--canvas);
+    color: var(--foreground);
+  }
+  /* The canvas, under the inset panel and the account screens. */
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--foreground);
+    font-size: 13px;
+    line-height: 20px;
+    letter-spacing: -0.005em;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+  @media (max-width: 1023.98px) {
+    html {
+      scroll-padding-top: 60px;
+    }
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--brand) 22%, transparent);
+  }
+  ::placeholder {
+    color: var(--faint);
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must beat every component's duration */
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+      scroll-behavior: auto !important;
+      /* biome-ignore-end lint/complexity/noImportantStyles: as above */
+    }
+  }
+}

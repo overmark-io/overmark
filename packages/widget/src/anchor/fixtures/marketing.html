@@ -1,0 +1,26 @@
+<header class="site-header" id="top">
+  <a class="logo" href="/">Northwind</a>
+  <nav aria-label="Main"><a href="/beans">Beans</a><a href="/brewing">Brewing</a><a href="/about">About us</a></nav>
+</header>
+<main id="content">
+  <section class="hero">
+    <h1 id="headline">Coffee roasted the week you drink it</h1>
+    <p data-testid="hero-copy">Small batches from three farms we visit every year.</p>
+    <p><button type="button" data-testid="subscribe" class="button primary">Start a subscription</button>
+      <a class="button ghost" href="#beans">See the beans</a></p>
+    <img src="/hero.png" alt="A bag of coffee beans" width="480" height="320">
+  </section>
+  <section id="beans">
+    <h2>This month's beans</h2>
+    <ul class="bean-list">
+      <li data-qa="bean-huila"><h3>Huila</h3><p>Red apple, panela.</p></li>
+      <li data-qa="bean-sidama"><h3>Sidama</h3><p>Bergamot and peach.</p></li>
+    </ul>
+  </section>
+  <form id="signup" name="signup">
+    <label for="email">Email</label><input id="email" name="email" type="email" placeholder="you@example.com">
+    <label>First name <input name="first" type="text"></label>
+    <button type="submit">Join the list</button>
+  </form>
+</main>
+<footer class="site-footer"><p>Northwind Coffee</p><p><a href="/privacy">Privacy</a></p></footer>

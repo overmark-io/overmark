@@ -1,0 +1,307 @@
+/* Toolbar, launcher and the dock (widget design §10.3, §10.4, §14). Two layouts: wide at 600 px
+   and above, narrow below (bigger targets). The dock sits at one of 12 positions; `ui/position.ts`
+   writes its inset and alignment, and those of everything hanging off it, as `--om-…` custom
+   properties on the root (default: bottom right, 16 px from both edges). */
+
+/* The dock spans the view inside its edges; the toolbar sits at its end (`--om-dd`, §14). */
+.dock {
+  position: absolute;
+  inset: var(--om-edge);
+  display: flex;
+  flex-direction: var(--om-dd);
+  align-items: var(--om-da);
+  justify-content: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+/* Dropped: eased from where it was let go to its position (`Toolbar.tsx`). */
+.dock.snap {
+  transition: translate 240ms var(--om-ease);
+}
+
+.toolbar,
+.tb {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.toolbar {
+  height: auto;
+  padding: 4px;
+  border-radius: 10px;
+  box-shadow: var(--om-shadow-1);
+  transition:
+    opacity 160ms,
+    translate 160ms;
+  transition-timing-function: var(--om-ease);
+  transform-origin: var(--om-o);
+}
+
+/* Entering: a fade and a 4 px move from the docked edge; no scale, so the buttons have their
+   size (and hit areas) from the first frame. */
+@starting-style {
+  .toolbar {
+    opacity: 0;
+    translate: var(--om-in);
+  }
+}
+
+/* The grip (§14): 12 px drawn at the leading edge (left, or top when vertical), six dots. Its
+   target is 40 px (44 px on coarse pointers): it reaches out past the toolbar's edge, never into
+   the Comment button's. Only here does the browser leave touch gestures to us. */
+.grip {
+  position: relative;
+  flex: none;
+  align-self: stretch;
+  width: 12px;
+  margin: -4px -2px -4px -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.grip::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -28px;
+}
+
+.grip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 8px;
+  height: 12px;
+  margin: auto;
+  background: radial-gradient(circle, var(--om-fg-3) 1px, transparent 1.4px) 0 0 / 4px 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .grip:hover {
+    background: var(--om-bg-2);
+  }
+}
+
+.v .grip {
+  width: auto;
+  height: 12px;
+  margin: -4px -4px -2px;
+}
+
+.v .grip::before {
+  inset: -28px 0 0;
+}
+
+.v .grip::after {
+  width: 12px;
+  height: 8px;
+}
+
+@media (pointer: coarse) {
+  .grip::before {
+    inset: 0 0 0 -32px;
+  }
+  .v .grip::before {
+    inset: -32px 0 0;
+  }
+}
+
+.dragging,
+.dragging * {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dragging .main {
+  box-shadow: var(--om-shadow-2);
+}
+
+/* Vertical on the left and right: the buttons stack, the Comment button shows its icon only. */
+.v .main,
+.v .tb {
+  flex-direction: column;
+}
+
+/* Toolbar buttons: 36 px on fine pointers, 44 px on any coarse pointer, also in the wide
+   layout of a tablet (code review B2); the toolbar grows with them. Radius 8 = 12 − 4. */
+.toolbar .btn {
+  height: max(36px, var(--om-touch));
+  min-height: max(36px, var(--om-touch));
+  border-radius: 7px;
+}
+
+.toolbar .btn.icon-only {
+  width: max(36px, var(--om-touch));
+}
+
+/* 36 px drawn, 40 px to the pointer: 2 px each way, inside the toolbar's 4 px padding and with
+   4 px between buttons so neighbouring hit areas meet without overlapping. */
+@media (pointer: fine) {
+  .toolbar,
+  .tb {
+    gap: 4px;
+  }
+  .toolbar .btn::before,
+  .toolbar .btn.icon-only::before {
+    inset: -2px;
+  }
+}
+
+.toolbar .btn.primary {
+  padding: 0 12px 0 10px;
+}
+
+.tb-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--om-line);
+  flex: none;
+}
+
+.v .tb .tb-divider {
+  width: 20px;
+  height: 1px;
+  margin: 4px 0;
+}
+
+/* The page count sits under its icon in a vertical toolbar. */
+.v .tb .btn:has(.tb-count) {
+  flex-direction: column;
+  gap: 2px;
+  width: max(36px, var(--om-touch));
+  height: auto;
+  padding: 6px 0;
+}
+
+.tb-count {
+  min-width: 16px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--om-fg-2);
+}
+
+.tb-item {
+  position: relative;
+}
+
+/* The inbox count: neutral, like every count (restyle design §3.1); red is only the unread dot.
+   At the icon's top-right corner, growing outwards (to the right) with more digits, so it
+   overlaps only the icon's corner; ringed in the surface colour. */
+.badge {
+  position: absolute;
+  top: calc(50% - 20px);
+  left: calc(50% + 5px);
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: var(--om-fg);
+  color: var(--om-bg);
+  box-shadow: 0 0 0 2px var(--om-bg);
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Vertical: above the icon, growing inwards, inside the toolbar's padding. */
+.v .badge {
+  top: calc(50% - 23px);
+  left: auto;
+  right: -2px;
+}
+
+.toolbar-skeleton {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 0 10px;
+  color: var(--om-fg-2);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.paused {
+  max-width: 220px;
+  padding: 0 10px;
+  color: var(--om-fg-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Launcher (§10.3; restyle design §12.3): the mark, a pin in the accent with the comment glyph,
+   ringed like the pins because it sits on the page. */
+.launcher {
+  position: relative;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50% 50% 50% 6px;
+  background: var(--om-pin-open);
+  color: var(--om-on-pin);
+  box-shadow: var(--om-pin-ring);
+  pointer-events: auto;
+  transition:
+    transform 80ms ease-out,
+    background-color 120ms;
+}
+
+.launcher:active {
+  transform: scale(0.96);
+}
+
+/* The one unread mark (restyle design §3.1): a 6 px dot in the unread colour, white ring. */
+.launcher .dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--om-pin-unread);
+  box-shadow: 0 0 0 2px var(--om-pin-white);
+}
+
+/* Narrow (§10.3): centred by default (12 px from the edges or the safe area), 52 px, 44 px
+   buttons, no Comment label. */
+.narrow .toolbar .btn,
+.narrow .toolbar .btn.icon-only {
+  height: 44px;
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.narrow .tb > .btn.primary {
+  width: 44px;
+  padding: 0;
+}
+
+.v .tb > .btn.primary {
+  width: max(36px, var(--om-touch));
+  padding: 0;
+}
+
+:is(.narrow, .v) .tb > .btn.primary .label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

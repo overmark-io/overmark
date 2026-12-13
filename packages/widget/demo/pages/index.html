@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overmark widget demo</title>
+<link rel="stylesheet" href="/demo.css">
+</head>
+<body>
+<header class="site"><span class="logo">Overmark demo</span></header>
+<main>
+  <h1>Widget demo pages</h1>
+  <p>Every page carries the snippet. Open the widget with <kbd>Alt+Shift+O</kbd>, a feedback link, or <code>Overmark.open()</code> in the console. Theme: <a href="/?theme=dark">dark</a> · <a href="/?theme=light">light</a> · <a href="/?theme=auto">follow the system</a> (kept in a cookie, so pages keep their own URL). Add <code>?button</code> to any page for the launcher.</p>
+  <ul>
+    <li><a href="/plain">/plain</a> · semantic marketing page</li>
+    <li><a href="/hostile">/hostile</a> · CSS and scripts that try to break the widget</li>
+    <li><a href="/spa/a">/spa</a> · client-side routing (and <a href="/spa-hash#/a">hash routes</a>)</li>
+    <li><a href="/long">/long</a> · 6 000 px, fixed header, sticky sidebar, nested scroller</li>
+    <li><a href="/rtl">/rtl</a> · right to left</li>
+    <li><a href="/csp">/csp</a> · strict Content-Security-Policy with Trusted Types</li>
+    <li><a href="/iframe">/iframe</a> · embedded frames</li>
+    <li><a href="/open">/open</a> · project where anyone can comment</li>
+    <li><a href="{{FOREIGN}}/plain">{{FOREIGN}}/plain</a> · an origin that is not allowed</li>
+  </ul>
+  <h2>Sign in</h2>
+  <p>Invite link (name-only guest): <a href="/plain#overmark-invite={{INVITE}}">/plain#overmark-invite=…</a></p>
+  <p>Account invite (moderator): <a href="/plain#overmark-invite={{MODINVITE}}">/plain#overmark-invite=…</a> · revoked: <a href="/plain#overmark-invite={{REVOKED}}">/plain#overmark-invite=…</a></p>
+  <p>Accounts (password <code>{{PASSWORD}}</code>): {{PEOPLE}}</p>
+  <p>Instance: <a href="{{INSTANCE}}">{{INSTANCE}}</a> · state: <a href="/__demo/state.json">/__demo/state.json</a></p>
+</main>
+</body>
+</html>

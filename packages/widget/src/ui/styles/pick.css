@@ -1,0 +1,107 @@
+/* Pick mode (widget design §5.1, §10.4): the overlay takes every pointer event; the outline and
+   its chip are positioned by pick.ts. Never animated. */
+
+.pick-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: manipulation;
+  background: transparent;
+}
+
+/* Corner ticks (restyle design §5): the dimension marks of a technical drawing, four 2 px
+   L-shapes 10 px long in the mark's colour, each with a white halo so they read on any page; a
+   faint tint marks the box between them. Background layers only, no extra elements. */
+.pick-outline {
+  --tick: var(--om-pin-open);
+  --halo: oklch(1 0 0 / 0.9);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  background:
+    linear-gradient(var(--tick), var(--tick)) left top / 10px 2px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left top / 2px 10px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right top / 10px 2px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right top / 2px 10px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 10px 2px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) left bottom / 2px 10px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 10px 2px no-repeat,
+    linear-gradient(var(--tick), var(--tick)) right bottom / 2px 10px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) left top / 12px 4px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) left top / 4px 12px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) right top / 12px 4px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) right top / 4px 12px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) left bottom / 12px 4px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) left bottom / 4px 12px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) right bottom / 12px 4px no-repeat,
+    linear-gradient(var(--halo), var(--halo)) right bottom / 4px 12px no-repeat,
+    oklch(0.503 0.169 259 / 0.06);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.pick-chip {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 4px);
+  max-width: 280px;
+  padding: 2px 6px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--om-pin-open);
+  color: var(--om-on-pin);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+}
+
+.pick-chip:empty {
+  display: none;
+}
+
+.pick-chip.inside {
+  top: 6px;
+  left: 6px;
+  bottom: auto;
+}
+
+.hintbar {
+  position: relative;
+}
+
+.hint-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 0 10px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.hint-text .icon {
+  color: var(--om-accent);
+}
+
+.narrow .hint-text {
+  padding: 0 4px 0 8px;
+  font-size: 12px;
+}
+
+.narrow .hintbar .btn .icon {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .pick-outline {
+    background: none;
+    outline: 2px solid Highlight;
+  }
+}

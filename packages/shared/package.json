@@ -1,0 +1,29 @@
+{
+  "name": "@overmark/shared",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./page-url": "./src/page-url.ts",
+    "./mentions": "./src/mentions.ts",
+    "./limits": "./src/limits.ts",
+    "./domains": "./src/domains.ts",
+    "./types": "./src/types.ts",
+    "./mention-ranges": "./src/mention-ranges.ts",
+    "./links": "./src/links.ts",
+    "./tokens": "./src/tokens.ts",
+    "./initials": "./src/initials.ts",
+    "./thread-link": "./src/thread-link.ts",
+    "./notifications": "./src/notifications.ts",
+    "./mcp": "./src/mcp.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "tokens": "node scripts/tokens.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}

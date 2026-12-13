@@ -1,0 +1,101 @@
+# Overmark on plain Docker: the app, Postgres 17 and Caddy (automatic HTTPS for ${DOMAIN}).
+#
+#   sh install.sh          # writes .env with generated secrets
+#   docker compose up -d
+#
+# Using an external Postgres (Neon, Supabase, RDS, ...)? See SELF-HOSTING.md: set DATABASE_URL
+# in .env and add the docker-compose.override.yml shown there, which turns the bundled
+# postgres service off through a compose profile.
+
+name: overmark
+
+services:
+  overmark:
+    image: ghcr.io/overmark-io/overmark:${OVERMARK_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://overmark:${POSTGRES_PASSWORD}@postgres:5432/overmark}
+      AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET is not set; run install.sh or see .env.example}
+      PUBLIC_URL: https://${DOMAIN:?DOMAIN is not set; run install.sh or see .env.example}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Only this address can sign up first and become the instance admin (install.sh asks for
+      # it). Only with SMTP is the address proven; without SMTP whoever signs up first with it wins.
+      INSTANCE_ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      OVERMARK_CLOUD: ${OVERMARK_CLOUD:-false}
+      OVERMARK_BILLING: ${OVERMARK_BILLING:-false}
+      # Email (invites, verification, password reset). Empty SMTP_HOST turns email off.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      # Seconds a person's updates are collected before one notification email (default 300).
+      NOTIFY_DIGEST_SECONDS: ${NOTIFY_DIGEST_SECONDS:-}
+      # Private hosts and CIDRs webhooks may reach, e.g. n8n,10.0.5.0/24. Empty: public https only.
+      WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
+      # Screenshots. Unset STORAGE_DRIVER: local disk in /data (the overmark-data volume below),
+      # or s3 when S3_BUCKET is set. See SELF-HOSTING.md, "Screenshots and storage".
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_SESSION_TOKEN: ${S3_SESSION_TOKEN:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
+      S3_PREFIX: ${S3_PREFIX:-}
+    volumes:
+      - overmark-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: overmark
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: overmark
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U overmark -d overmark"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL is not set; run install.sh or see .env.example}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - overmark
+
+volumes:
+  overmark-data:
+  postgres-data:
+  caddy-data:
+  caddy-config:

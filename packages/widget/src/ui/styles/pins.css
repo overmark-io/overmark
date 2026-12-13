@@ -1,0 +1,218 @@
+/* Pins and cluster badges (widget design §6.4, §6.5, §10.5). Positioned by the tracker with
+   `transform` only; the ring stays white in both themes because the page behind is unknown. */
+
+/* Fills: `--om-pin-*` in tokens.generated.css, the dashboard's status colours (restyle design
+   §12), fixed to the light palette in both themes. */
+.root {
+  --om-pin-white: oklch(1 0 0);
+  --om-pin-ring: 0 0 0 2px var(--om-pin-white), 0 2px 6px oklch(0 0 0 / 0.3);
+}
+
+/* Pins are placed in page (client) coordinates: `--om-client` maps them from the layout
+   viewport into the root, which is the visual viewport (`ui/frame.ts`). */
+.pins {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: var(--om-client, none);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.pin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  visibility: hidden;
+  pointer-events: auto;
+}
+
+/* Hit area 40 px on fine pointers, 44 px on coarse, centred on the pin's body (code S4). */
+.pin::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+
+@media (pointer: coarse) {
+  .pin::before {
+    inset: -9px;
+  }
+}
+
+.pin-face {
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50% 50% 50% 4px;
+  background: var(--om-pin-open);
+  box-shadow: var(--om-pin-ring);
+  color: var(--om-on-pin);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform-origin: bottom left;
+  transition:
+    scale 140ms,
+    opacity 140ms,
+    box-shadow 140ms;
+  transition-timing-function: var(--om-ease);
+}
+
+@starting-style {
+  .pin-face {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+.pin.s-in_progress .pin-face {
+  background: var(--om-pin-progress);
+}
+
+.pin.s-resolved .pin-face {
+  background: var(--om-pin-resolved);
+}
+
+.pin.s-pending .pin-face {
+  background: var(--om-pin-pending);
+}
+
+.pin.s-failed .pin-face {
+  background: var(--om-pin-failed);
+}
+
+.pin-face .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* The one unread mark (restyle design §3.1): a 6 px dot, white ring. */
+.pin-unread {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--om-pin-unread);
+  box-shadow: 0 0 0 2px var(--om-pin-white);
+}
+
+.pin.selected .pin-face {
+  scale: 1.15;
+  box-shadow:
+    0 0 0 2px var(--om-pin-white),
+    0 0 0 4px var(--om-focus),
+    0 2px 6px oklch(0 0 0 / 0.3);
+}
+
+.pin:focus-visible {
+  outline: none;
+}
+
+.pin:focus-visible .pin-face {
+  box-shadow:
+    0 0 0 2px var(--om-pin-white),
+    0 0 0 4px var(--om-focus),
+    0 2px 6px oklch(0 0 0 / 0.3);
+}
+
+/* Hover 1.04 (code review N3); selected stays a state at 1.15. */
+@media (hover: hover) and (pointer: fine) {
+  .pin:hover .pin-face {
+    scale: 1.04;
+  }
+  .pin.selected:hover .pin-face {
+    scale: 1.15;
+  }
+}
+
+.pin-spin {
+  width: 12px;
+  height: 12px;
+  border: 2px solid oklch(1 0 0 / 0.35);
+  border-top-color: var(--om-pin-white);
+  border-radius: 9999px;
+  animation: om-spin 700ms linear infinite;
+}
+
+.cluster {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--om-pin-ink);
+  box-shadow: var(--om-pin-ring);
+  color: var(--om-on-pin);
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  visibility: hidden;
+  pointer-events: auto;
+}
+
+.cluster::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+}
+
+@media (pointer: coarse) {
+  .cluster::before {
+    inset: -8px;
+  }
+}
+
+.cluster-list {
+  width: 300px;
+  max-height: 320px;
+  padding: 4px;
+  overflow: auto;
+}
+
+.narrow .cluster-list {
+  top: auto;
+  width: 100%;
+  max-height: calc(var(--om-h) * 0.6);
+  visibility: visible;
+}
+
+@media (forced-colors: active) {
+  .pin-face,
+  .cluster,
+  .glyph {
+    forced-color-adjust: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-spin {
+    animation: none;
+    border-color: var(--om-pin-white);
+    border-radius: 9999px;
+    width: 4px;
+    height: 4px;
+    box-shadow:
+      -6px 0 0 var(--om-pin-white),
+      6px 0 0 var(--om-pin-white);
+  }
+}

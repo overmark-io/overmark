@@ -1,0 +1,198 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: reduced motion must win over every component transition (widget design §10.5). */
+/* Base (widget design §3.2): nothing inherits in; everything is laid out from here. */
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+/* Sized, placed and counter-zoomed to the visual viewport by `ui/frame.ts` (§10.3, deviation C3);
+   everything else is positioned inside it. */
+.root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+  pointer-events: none;
+  font-family: var(--om-font);
+  font-size: var(--om-body-size);
+  line-height: var(--om-body-line);
+  font-weight: 400;
+  font-style: normal;
+  color: var(--om-fg);
+  direction: ltr;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+  letter-spacing: inherit;
+  text-transform: none;
+}
+
+p,
+h2,
+h3 {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--om-focus);
+  outline-offset: 2px;
+}
+
+/* Items inside a list or a well draw their ring inside. */
+.menu-item:focus-visible,
+.row:focus-visible,
+.segment:focus-visible,
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Every control: no double-tap zoom delay, no grey tap flash, a pointer (§10.2). */
+button,
+a,
+[role="option"],
+.switch {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: var(--om-accent);
+  text-underline-offset: 3px;
+}
+
+/* Text written by people: its own direction, isolated from ours (§9). */
+.user-text {
+  unicode-bidi: isolate;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+.spinner {
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.spinner svg {
+  animation: om-spin 700ms linear infinite;
+}
+
+@keyframes om-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Reduced motion (§10.5): every transition takes 1 ms and nothing moves or scales; the
+   spinner becomes a static "…". */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+  .btn:active,
+  .launcher:active {
+    transform: none !important;
+  }
+  @starting-style {
+    * {
+      transform: none !important;
+      translate: none !important;
+      scale: none !important;
+    }
+  }
+  .spinner svg {
+    display: none;
+  }
+  .spinner::after {
+    content: "…";
+  }
+}
+
+/* Surfaces that take input (§10.1, §3.2). */
+.surface {
+  pointer-events: auto;
+  background: var(--om-bg);
+  color: var(--om-fg);
+}
+
+@media (forced-colors: active) {
+  .surface {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Stacking inside the shadow root: pins under the pick overlay, layers above both, the dock
+   (toolbar, hint bar) above them, the toast (7, controls.css) above everything. On narrow
+   screens a sheet covers the toolbar. */
+.pins {
+  z-index: 1;
+}
+
+.pick-overlay,
+.pick-outline {
+  z-index: 2;
+}
+
+.layer {
+  z-index: 3;
+}
+
+.dock {
+  z-index: 4;
+}
+
+/* The ⋯ menu of a toolbar at the top stays above a narrow sheet. */
+.dock:has(.menu) {
+  z-index: 6;
+}
+
+.narrow .layer {
+  z-index: 5;
+}

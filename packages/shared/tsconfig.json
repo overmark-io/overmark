@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // URL, URLSearchParams and TextEncoder: the same globals in Node and in browsers.
+    "lib": ["ES2024", "DOM"]
+  },
+  "include": ["src"]
+}

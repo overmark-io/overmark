@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Long page</title>
+<link rel="stylesheet" href="/demo.css">
+<style>
+  body { min-height: 6000px; }
+  header.fixed { position: fixed; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; padding: 0 24px; background: var(--card); border-bottom: 1px solid var(--line); z-index: 10; font: 600 16px system-ui, sans-serif; }
+  .layout { display: grid; grid-template-columns: 220px 1fr; gap: 32px; max-width: 1040px; margin: 0 auto; padding: 88px 24px; }
+  aside.sticky { position: sticky; top: 80px; align-self: start; padding: 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; font: 15px system-ui, sans-serif; }
+  #scroller { height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; padding: 8px 24px; margin: 24px 0; background: var(--card); }
+  .wide { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; margin: 24px 0; }
+  .wide table { border-collapse: collapse; min-width: 1400px; font: 14px system-ui, sans-serif; }
+  .wide td { border: 1px solid var(--line); padding: 8px 12px; }
+  #cluster { display: inline-block; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .spacer { height: 1400px; }
+  @media (max-width: 720px) { .layout { grid-template-columns: 1fr; } aside.sticky { position: static; } }
+</style>
+</head>
+<body>
+<header class="fixed">Long page</header>
+<div class="layout">
+  <aside class="sticky"><strong>On this page</strong><p>Scroller · Table · Cluster</p></aside>
+  <main>
+    <h1>A long page</h1>
+    <p>Pins must follow the fixed header, the sticky sidebar and the nested scroller.</p>
+    <ul id="scroller"></ul>
+    <div class="wide"><table><tbody id="table"></tbody></table></div>
+    <div class="spacer"></div>
+    <p><span id="cluster">Close together</span></p>
+    <div class="spacer"></div>
+    <p>The end.</p>
+  </main>
+</div>
+<script>
+  var ul = document.getElementById("scroller");
+  for (var i = 1; i <= 40; i++) { var li = document.createElement("li"); li.textContent = "Item " + i; li.setAttribute("data-testid", "item-" + i); ul.appendChild(li); }
+  var tb = document.getElementById("table");
+  for (var r = 0; r < 4; r++) { var tr = document.createElement("tr"); for (var c = 0; c < 14; c++) { var td = document.createElement("td"); td.textContent = "R" + r + "C" + c; tr.appendChild(td); } tb.appendChild(tr); }
+</script>
+{{SNIPPET}}
+</body>
+</html>

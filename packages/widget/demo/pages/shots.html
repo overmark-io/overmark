@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northwind Coffee · Screenshots</title>
+<link rel="stylesheet" href="/demo.css">
+<link rel="stylesheet" href="/shots.css">
+</head>
+<body>
+<!-- Screenshots design §10.4: a fixed header, a sticky sidebar, a nested scroller, a password
+     field with a value, a text field, a masked card, same- and cross-origin images, a
+     same-origin frame and a canvas; each in a known colour so tests can sample the stored image. -->
+<header class="shots-top" id="fixed-top">Northwind · fixed header</header>
+<div class="shots-layout">
+  <aside class="shots-side" id="sticky-side">Sticky sidebar</aside>
+  <main class="shots-main">
+    <h1 id="headline">Screenshot fixture</h1>
+    <p data-testid="intro">Every box below has a known colour; the browser tests sample the stored screenshot.</p>
+    <div class="shots-marker" id="marker" data-testid="marker"></div>
+
+    <form class="shots-form" id="form">
+      <label>Password <input type="password" id="pw" value="hunter2-secret" autocomplete="off"></label>
+      <label>Name <input type="text" id="name" value="Ada Lovelace"></label>
+      <label>Card <input id="card" autocomplete="cc-number" value="4242424242424242"></label>
+    </form>
+
+    <!-- Its ::before and its attr() ::after must not show through the mask (review R1). -->
+    <article class="card shots-private" data-overmark-mask id="private" data-balance="1 234.56">
+      <h3>Private card</h3><p>Account 0042, balance 1 234.56</p>
+    </article>
+
+    <div class="shots-images">
+      <img id="same-img" src="/hero.svg" width="120" height="80" alt="Same-origin image">
+      <img id="foreign-img" src="{{FOREIGN}}/hero.svg" width="120" height="80" alt="Cross-origin image without CORS">
+      <canvas id="paint" width="120" height="80" aria-label="A canvas"></canvas>
+    </div>
+
+    <div class="shots-scroller" id="scroller">
+      <p>Nested scroller, line 1</p><p>Line 2</p><p>Line 3</p><p>Line 4</p><p>Line 5</p>
+      <p>Line 6</p><p>Line 7</p><p>Line 8</p><p id="scroll-target">Line 9: scrolled into view</p><p>Line 10</p>
+    </div>
+
+    <iframe id="frame" src="/shots-frame.html" title="Same-origin frame" width="240" height="90"></iframe>
+
+    <div class="shots-filler" aria-hidden="true"></div>
+  </main>
+</div>
+<script src="/shots.js"></script>
+{{SNIPPET}}
+</body>
+</html>

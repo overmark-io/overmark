@@ -1,0 +1,20 @@
+# Keep the build context to what `pnpm install && pnpm build` needs.
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+**/.DS_Store
+.git
+.github
+.xano
+.env
+.env.*
+docker-compose*.yml
+Caddyfile
+install.sh
+docs
+*.md
+!apps/**/*.md
+!packages/**/*.md

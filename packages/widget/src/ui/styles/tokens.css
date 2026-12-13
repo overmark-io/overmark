@@ -1,0 +1,105 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: the host rule must beat page CSS that uses !important (widget design §3.2). */
+/* The host (widget design §3.2) and the tokens that are not colours (§10.1). Shadow `!important` beats the page's
+   `!important`, so the host rule holds against any page CSS. The `--om-…` tokens are declared
+   on `.root` inside the shadow root rather than on `:host`: a page rule that matches the host
+   element (`* { --om-bg: red }`) beats a normal `:host` declaration, but cannot reach `.root`.
+   Units are px only. */
+
+:host {
+  all: initial !important;
+  display: block !important;
+  position: fixed !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 2147483647 !important;
+  color-scheme: light dark;
+}
+
+@media print {
+  :host {
+    display: none !important;
+  }
+}
+
+.root {
+  color-scheme: light dark;
+  --om-font:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
+  --om-hair: 1px;
+
+  /* Colours: tokens.generated.css, from packages/shared/src/tokens.ts (the dashboard's source
+     too, restyle design §12). Only what the dashboard has no use for is declared here: the
+     elevation of things that float over an unknown page. */
+  --om-shadow-1:
+    0 0 0 var(--om-hair) oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.05),
+    0 4px 12px -2px oklch(0 0 0 / 0.12);
+
+  --om-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* What the dock and the panel keep from the view's edges: 16 px (12 px narrow) or the safe
+     area (§14). */
+  --om-edge: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  --om-w: 100vw;
+  --om-h: 100dvh;
+  --om-control: 32px;
+  /* Rows and small controls: their own size on fine pointers, 44 px on coarse (§10.2). */
+  --om-touch: 0px;
+  /* The toolbar's height, which the panel and docked layers sit above. */
+  --om-bar: 44px;
+  --om-body-size: 14px;
+  --om-body-line: 20px;
+  /* Fields are 16 px at every width: iOS zooms into anything smaller on focus, and an iPad with
+     a trackpad reports a fine pointer (code review B3). */
+  --om-input-size: 16px;
+  --om-input-line: 22px;
+}
+
+.narrow {
+  --om-edge: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  /* Narrow toolbars have 44 px buttons whatever the pointer. */
+  --om-bar: 52px;
+}
+
+@media (min-resolution: 2dppx) {
+  .root {
+    --om-hair: 0.5px;
+  }
+}
+
+@media (pointer: coarse) {
+  .root {
+    --om-touch: 44px;
+    --om-control: 44px;
+    --om-bar: 52px;
+    --om-body-size: 16px;
+    --om-body-line: 22px;
+  }
+}
+
+/* Dark: the page's preference unless the tag says otherwise. Set twice (media and attribute)
+   rather than with a shared rule, so `data-theme="light"` wins over a dark preference. The page
+   behind is unknown, so the dark shadow keeps a drop as well as its ring (widget design §10.1). */
+@media (prefers-color-scheme: dark) {
+  :host(:not([data-theme="light"])) .root {
+    --om-shadow-1: 0 0 0 var(--om-hair) oklch(1 0 0 / 0.12), 0 4px 12px -2px oklch(0 0 0 / 0.5);
+  }
+}
+
+:host([data-theme="dark"]) .root {
+  --om-shadow-1: 0 0 0 var(--om-hair) oklch(1 0 0 / 0.12), 0 4px 12px -2px oklch(0 0 0 / 0.5);
+}
+
+:host([data-theme="light"]) .root {
+  color-scheme: light;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE "project_guest" ADD COLUMN "self_registered" boolean DEFAULT false NOT NULL;

@@ -1,0 +1,160 @@
+/* The /shots fixture (screenshots design §10.4): plain, known colours. */
+body {
+  margin: 0;
+}
+
+.shots-top {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  height: 48px;
+  padding: 12px 20px;
+  background: #d22;
+  color: #fff;
+  font-weight: 600;
+}
+
+.shots-layout {
+  display: flex;
+  gap: 24px;
+  padding: 72px 20px 20px;
+}
+
+.shots-side {
+  position: sticky;
+  top: 64px;
+  flex: none;
+  width: 140px;
+  height: 120px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #1a7f37;
+  color: #fff;
+}
+
+.shots-main {
+  flex: 1;
+  min-width: 0;
+  max-width: 720px;
+}
+
+.shots-marker {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin: 8px 0 16px 200px;
+  background: #1d4ed8;
+}
+
+.shots-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0 0 16px;
+}
+
+.shots-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.shots-form input {
+  width: 200px;
+  padding: 8px;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+  color: #000;
+  font: 16px system-ui, sans-serif;
+}
+
+.shots-private {
+  position: relative;
+  margin: 0 0 16px;
+}
+
+/* Pseudo-elements in solid colours at the card's top corners: a badge and an amount from an
+   attribute, the patterns a mask has to hide (review R1). */
+.shots-private::before {
+  content: "Private";
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 48px;
+  height: 24px;
+  background: #111827;
+  color: #fff;
+}
+
+.shots-private::after {
+  content: attr(data-balance);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  min-width: 64px;
+  height: 24px;
+  padding: 0 6px;
+  background: #7c3aed;
+  color: #fff;
+  line-height: 24px;
+}
+
+.shots-images {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.shots-images img,
+.shots-images canvas {
+  display: block;
+  border-radius: 6px;
+}
+
+.shots-scroller {
+  height: 90px;
+  margin: 0 0 16px;
+  padding: 0 12px;
+  overflow: auto;
+  border: 1px solid #888;
+  border-radius: 6px;
+}
+
+.shots-scroller p {
+  margin: 4px 0;
+}
+
+#frame {
+  display: block;
+  border: 1px solid #888;
+  border-radius: 6px;
+}
+
+.shots-filler {
+  height: 2400px;
+  background: repeating-linear-gradient(#0000 0 80px, #8881 80px 82px);
+}
+
+/* Phones: the sidebar sits above the content (it stays sticky). */
+@media (max-width: 600px) {
+  .shots-layout {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .shots-side {
+    width: auto;
+    height: 48px;
+  }
+  .shots-marker {
+    margin-left: 120px;
+  }
+  .shots-form input {
+    width: 100%;
+  }
+  .shots-form label {
+    flex: 1 1 100%;
+  }
+}

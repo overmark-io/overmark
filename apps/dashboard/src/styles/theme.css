@@ -1,0 +1,22 @@
+/* Dashboard theme: shadcn's variable names plus Overmark's. Light by
+   default; dark from the system unless <html data-theme> names one (the server paints it from
+   the `overmark-theme` cookie before any script runs). Colours, shape and motion are generated
+   from packages/shared/src/tokens.ts, the widget's source too; contrast pairs: theme.test.ts.
+   What is not a token lives here. */
+
+@import "./theme.generated.css";
+
+:root {
+  --hairline: 1px;
+  --ease: var(--ease-out);
+  --z-sticky: 10;
+  --z-overlay: 50;
+  --z-toast: 60;
+  --z-skip: 70;
+}
+
+@media (min-resolution: 2dppx) {
+  :root {
+    --hairline: 0.5px;
+  }
+}

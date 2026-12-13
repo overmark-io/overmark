@@ -1,0 +1,356 @@
+/* Controls (widget design §10.2). */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--om-control);
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--om-fg);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    background-color 120ms ease-out,
+    transform 80ms ease-out,
+    color 120ms ease-out;
+}
+
+/* Press: scale(0.96) on buttons only (code review N2). */
+.btn:active:not([aria-disabled="true"]) {
+  background: var(--om-bg-3);
+  transform: scale(0.96);
+}
+
+.btn[aria-disabled="true"] {
+  color: var(--om-fg-3);
+  cursor: default;
+}
+
+.btn.primary {
+  background: var(--om-accent);
+  color: var(--om-on-accent);
+}
+
+.btn.primary:active:not([aria-disabled="true"]) {
+  background: var(--om-accent-hover);
+}
+
+.btn.primary[aria-disabled="true"] {
+  background: var(--om-bg-3);
+  color: var(--om-fg-3);
+}
+
+.btn.block {
+  width: 100%;
+}
+
+/* A secondary action on a surface: a quiet well, so it still reads as a button. */
+.btn.secondary {
+  background: var(--om-bg-2);
+}
+
+.btn.quiet {
+  color: var(--om-accent);
+}
+
+.btn.icon-only {
+  width: var(--om-control);
+  padding: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not([aria-disabled="true"]) {
+    background: var(--om-bg-2);
+  }
+  .btn.secondary:hover:not([aria-disabled="true"]) {
+    background: var(--om-bg-3);
+  }
+  .btn.primary:hover:not([aria-disabled="true"]) {
+    background: var(--om-accent-hover);
+  }
+}
+
+/* Fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--om-fg);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  min-height: max(36px, var(--om-touch));
+  padding: 7px 10px;
+  border: 1px solid var(--om-field);
+  border-radius: 7px;
+  background: var(--om-bg);
+  color: var(--om-fg);
+  /* 16 px at every width, so iOS never zooms into the field (code review B3). */
+  font-size: var(--om-input-size);
+  line-height: var(--om-input-line);
+  transition: border-color 120ms;
+}
+
+.input::placeholder {
+  color: var(--om-fg-3);
+  opacity: 1;
+}
+
+/* Fields take the same neutral ring as every other control (restyle design §6.2, code S8). */
+@media (hover: hover) and (pointer: fine) {
+  .input:hover:not(:focus) {
+    border-color: var(--om-fg-2);
+  }
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--om-danger);
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--om-danger);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.field-error .icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+
+/* Menus (§10.3, §10.4) */
+.menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: 220px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--om-bg);
+  box-shadow: var(--om-shadow-2);
+  pointer-events: auto;
+  transform-origin: bottom right;
+  transition:
+    opacity 160ms,
+    transform 160ms,
+    translate 160ms,
+    scale 160ms,
+    display 160ms;
+  transition-timing-function: var(--om-ease);
+  transition-behavior: allow-discrete;
+}
+
+@starting-style {
+  .menu {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+/* The ⋯ menu opens away from the toolbar's edge, aligned with its button (§14). */
+.main .menu {
+  inset: var(--om-mn);
+  transform-origin: var(--om-mo);
+}
+
+@starting-style {
+  .main .menu {
+    translate: var(--om-in);
+    scale: 0.98;
+  }
+}
+
+.menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  margin: 0 0 4px;
+  border-bottom: var(--om-hair) solid var(--om-line);
+}
+
+.menu-name {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.menu-role {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+.menu-item {
+  display: flex;
+  width: 100%;
+  min-height: max(32px, var(--om-touch));
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--om-fg);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 120ms;
+}
+
+.menu-item:focus:not(:focus-visible) {
+  outline: none;
+  background: var(--om-bg-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-item:hover {
+    background: var(--om-bg-2);
+  }
+}
+
+.menu-item .icon {
+  color: var(--om-fg-2);
+}
+
+/* The position picker's choices (§14): a check on the current one. */
+[aria-checked="false"] > .icon {
+  visibility: hidden;
+}
+
+.menu-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+.menu-confirm-actions,
+.row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.menu-note {
+  padding: 6px 10px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--om-bg-2);
+  color: var(--om-fg-2);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  flex: none;
+}
+
+/* Toast (§10.4, §14): above every other layer, and beside none of them. Where the panel goes:
+   after the toolbar, away from its edge, aligned like it (`--om-pm`). */
+.toast {
+  position: absolute;
+  inset: var(--om-edge);
+  margin: var(--om-pm);
+  z-index: 7;
+  width: max-content;
+  height: fit-content;
+  max-width: min(360px, calc(var(--om-w) - 32px));
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--om-fg);
+  color: var(--om-bg);
+  font-size: 13px;
+  line-height: 18px;
+  box-shadow: var(--om-shadow-1);
+  pointer-events: auto;
+  animation: om-t1 160ms var(--om-ease);
+}
+
+/* Entering, and again on each move (two names restart it). */
+@keyframes om-t1 {
+  from {
+    opacity: 0;
+    translate: var(--om-in);
+  }
+}
+
+@keyframes om-t2 {
+  from {
+    opacity: 0;
+    translate: var(--om-in);
+  }
+}
+
+/* While something hangs off the toolbar: in the corner across from it (`--om-tt`), where none of
+   them reach. Under a narrow sheet: at the top of the view, below a toolbar there (`--om-ts`). */
+.root:has(.main .menu, .panel, .composer-page, .docked, .card) .toast {
+  margin: var(--om-tt);
+  animation-name: om-t2;
+}
+
+/* In a short view those layers would reach that corner: while a toast shows they leave it two
+   lines and a gap. */
+.root:has(.toast) {
+  --om-tg: 64px;
+}
+
+.root.narrow:has(.layer, .card) .toast {
+  margin: var(--om-ts);
+}
+
+/* Hit areas on fine pointers (code review B1, restyle review S3): the drawn size stays, a
+   `::before` grows the target to 40 px. Coarse pointers draw 44 px controls instead. Neighbours
+   are spaced so no two extensions overlap (toolbar gap 4, thread head gap 12). */
+@media (pointer: fine) {
+  .btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
+  .btn.icon-only::before {
+    inset: -4px;
+  }
+  .btn.small::before {
+    inset: -6px 0;
+  }
+  .btn.small.icon-only::before {
+    inset: -6px;
+  }
+}

@@ -1,0 +1,221 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  check:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: overmark
+          POSTGRES_PASSWORD: overmark
+          POSTGRES_DB: overmark
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U overmark -d overmark"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      # The integration tests create and drop throwaway databases here.
+      TEST_DATABASE_URL: postgres://overmark:overmark@localhost:5432/overmark
+    steps:
+      - uses: actions/checkout@v7
+      # Version comes from the packageManager field in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Test (fails if the database integration tests were skipped)
+        run: |
+          pnpm test 2>&1 | tee test.log
+          ! grep -q "Skipping database integration tests" test.log
+      - run: pnpm build
+
+  widget-e2e:
+    name: Widget browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: overmark
+          POSTGRES_PASSWORD: overmark
+          POSTGRES_DB: overmark
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U overmark -d overmark"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      # The demo harness creates and drops a throwaway database here.
+      TEST_DATABASE_URL: postgres://overmark:overmark@localhost:5432/overmark
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - id: pw
+        run: echo "v=$(pnpm --filter @overmark/widget exec playwright --version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - run: pnpm --filter @overmark/widget exec playwright install --with-deps chromium webkit firefox
+      - run: pnpm --filter @overmark/widget e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: widget-e2e-report
+          path: |
+            packages/widget/playwright-report
+            packages/widget/test-results
+          retention-days: 7
+
+  dashboard-e2e:
+    name: Dashboard browser tests
+    runs-on: ubuntu-latest
+    # 10m45s before the redesign (CI run 45959430982). The same tests ran about 24% longer after
+    # it (run 47945246736, cancelled at 12 min with 13 tests still to go), which is past 12 min
+    # without a single retry. Playwright's globalTimeout (14 min, e2e/playwright.config.ts) ends a slow run first,
+    # so its summary and report are still written and uploaded.
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: overmark
+          POSTGRES_PASSWORD: overmark
+          POSTGRES_DB: overmark
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U overmark -d overmark"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      # The demo harness creates and drops a throwaway database here.
+      TEST_DATABASE_URL: postgres://overmark:overmark@localhost:5432/overmark
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - id: pw
+        run: echo "v=$(pnpm --filter @overmark/dashboard exec playwright --version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - run: pnpm --filter @overmark/dashboard exec playwright install --with-deps chromium webkit firefox
+      - run: pnpm --filter @overmark/dashboard e2e
+      - uses: actions/upload-artifact@v7
+        if: failure() || cancelled()
+        with:
+          name: dashboard-e2e-report
+          path: |
+            apps/dashboard/playwright-report
+            apps/dashboard/test-results
+          retention-days: 7
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image (not pushed)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          build-args: VERSION=ci-${{ github.sha }}
+          tags: overmark:ci
+          load: true
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Run the image against Postgres and check /api/health, /w.js, its bundle and /
+        run: |
+          set -eu
+          docker network create overmark-ci
+          docker run -d --name pg --network overmark-ci \
+            -e POSTGRES_USER=overmark -e POSTGRES_PASSWORD=overmark -e POSTGRES_DB=overmark \
+            postgres:17-alpine
+          docker volume create overmark-ci-data
+          docker run -d --name app --network overmark-ci -p 3000:3000 \
+            -v overmark-ci-data:/data \
+            -e DATABASE_URL=postgres://overmark:overmark@pg:5432/overmark \
+            -e AUTH_SECRET="$(openssl rand -base64 48)" \
+            -e PUBLIC_URL=http://localhost:3000 \
+            overmark:ci
+
+          # Wait for Docker's own HEALTHCHECK, so the check baked into the image is tested too.
+          for _ in $(seq 1 60); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' app)
+            [ "$status" = healthy ] && break
+            [ "$(docker inspect -f '{{.State.Running}}' app)" = true ] || break
+            sleep 2
+          done
+          docker logs app
+          [ "$status" = healthy ] || { echo "container is $status, expected healthy"; exit 1; }
+
+          health=$(curl -fsS http://localhost:3000/api/health)
+          echo "$health"
+          echo "$health" | grep -q '"version":"ci-${{ github.sha }}"'
+          # Screenshot storage: the volume at /data is writable by the app user.
+          echo "$health" | grep -q '"storage":"ok"' || { echo "storage is not ok"; exit 1; }
+          curl -fsS -o /dev/null http://localhost:3000/w.js
+          app=$(curl -fsS http://localhost:3000/w.js | grep -o 'app\.[0-9a-f]*\.js' | head -1)
+          [ -n "$app" ] || { echo "w.js names no bundle"; exit 1; }
+          curl -fsS -o /dev/null "http://localhost:3000/w/$app"
+          # The capture chunk the bundle imports (screenshots design §4.1), served as a module.
+          capture=$(curl -fsS "http://localhost:3000/w/$app" | grep -o 'capture\.[0-9a-f]*\.mjs' | head -1)
+          [ -n "$capture" ] || { echo "the bundle names no capture chunk"; exit 1; }
+          curl -fsSI "http://localhost:3000/w/$capture" | grep -qi '^content-type: text/javascript'
+          curl -fsS http://localhost:3000/ | grep -q '<title>Overmark</title>'
+          curl -fsSI http://localhost:3000/inbox | grep -qi "content-security-policy"
+          [ "$(docker exec app id -u)" != 0 ] || { echo "app runs as root"; exit 1; }
+
+          # A restart must not apply migrations again.
+          docker restart app
+          for _ in $(seq 1 30); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' app)" = healthy ] && break
+            sleep 2
+          done
+          docker logs app 2>&1 | grep -q "no migrations applied"
+      - name: Image size
+        run: docker image ls overmark:ci --format '{{.Repository}}:{{.Tag}} {{.Size}}' | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,372 @@
+/* The capture chunk's sheet (screenshots design §7.1, §7.2), adopted into the widget's shadow root
+   the first time the chunk draws. Colours are the `--om-…` tokens of `.root`; px only. */
+
+.shot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* The thumbnail's box keeps its size from the busy state to the ready one (no layout shift). */
+.shot-frame {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 75px;
+}
+
+.shot-frame.busy {
+  border-radius: 5px;
+  background: var(--om-bg-2);
+}
+
+.shot-spin {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--om-line);
+  border-top-color: var(--om-fg-2);
+  border-radius: 50%;
+  animation: om-spin 700ms linear infinite;
+}
+
+.shot-text {
+  min-width: 0;
+}
+
+.shot-title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.shot-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--om-fg-2);
+}
+
+.shot-img {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--om-bg-2);
+  box-shadow: 0 0 0 1px var(--om-line);
+  overflow: hidden;
+  cursor: zoom-in;
+  transition:
+    box-shadow 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+.shot-img canvas {
+  display: block;
+}
+
+.shot-img.loading canvas {
+  visibility: hidden;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shot-img:hover {
+    box-shadow: 0 0 0 1px var(--om-fg-3);
+  }
+}
+
+.shot-img:active {
+  scale: 0.98;
+}
+
+/* Remove: a 20 px chip on the thumbnail's corner, a 40 px hit area (44 coarse). */
+.shot-x {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 1px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--om-fg);
+  color: var(--om-bg);
+  box-shadow: 0 0 0 2px var(--om-bg);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+.shot-x::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+@media (pointer: coarse) {
+  .shot-x::before {
+    inset: -12px;
+  }
+}
+
+.shot-x:active {
+  scale: 0.92;
+}
+
+.shot-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--om-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The thread's thumbnail sits under the comment's text. */
+.thumb {
+  margin-top: 8px;
+}
+
+/* The lightbox: above every layer and the dock, under nothing. */
+.viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  background: var(--om-bg);
+  color: var(--om-fg);
+  animation: om-viewer-in 180ms var(--om-ease);
+  overscroll-behavior: contain;
+}
+
+.viewer:focus {
+  outline: none;
+}
+
+@keyframes om-viewer-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.viewer-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px
+    max(8px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--om-line);
+}
+
+.viewer-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.viewer-sep {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--om-line);
+}
+
+.vbtn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: max(32px, var(--om-touch));
+  min-height: max(32px, var(--om-touch));
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--om-fg);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease-out,
+    scale 80ms ease-out;
+}
+
+.vbtn.icon {
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.vbtn[aria-pressed="true"] {
+  background: var(--om-bg-3);
+}
+
+.vbtn:disabled {
+  color: var(--om-fg-3);
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vbtn:hover:not(:disabled) {
+    background: var(--om-bg-2);
+  }
+  .vbtn[aria-pressed="true"]:hover {
+    background: var(--om-bg-3);
+  }
+}
+
+.vbtn:active:not(:disabled) {
+  scale: 0.96;
+}
+
+/* Remove and its question (R-fixes 10): the question takes the tools' place. */
+.viewer-remove {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.viewer-bar.asking .viewer-remove {
+  flex: 1;
+  min-width: 0;
+}
+
+.viewer-ask {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.viewer-ask[hidden],
+.vbtn[hidden],
+.viewer-tools[hidden] {
+  display: none;
+}
+
+.viewer-q {
+  flex: 1;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.viewer-msg {
+  flex: none;
+  font-size: 12px;
+  color: var(--om-danger);
+}
+
+.viewer-msg:empty {
+  display: none;
+}
+
+.vbtn.danger {
+  background: var(--om-danger);
+  color: var(--om-on-danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .vbtn.danger:hover:not(:disabled) {
+    background: var(--om-danger);
+    filter: brightness(1.08);
+  }
+}
+
+.vbtn[aria-busy="true"] {
+  cursor: progress;
+}
+
+.viewer-zoom {
+  flex: none;
+  min-width: 48px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--om-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  background: var(--om-bg-2);
+  touch-action: none;
+  cursor: zoom-out;
+}
+
+.viewer-stage.pannable {
+  cursor: grab;
+}
+
+.viewer-stage.pannable:active {
+  cursor: grabbing;
+}
+
+.viewer-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  box-shadow: var(--om-shadow-2);
+  cursor: default;
+}
+
+.viewer-stage.pannable .viewer-img {
+  cursor: inherit;
+}
+
+/* Narrow: the highlight switch shows a short label (its name stays in aria-label). */
+.narrow .vbtn.marks .long {
+  display: none;
+}
+
+.vbtn.marks .short {
+  display: none;
+}
+
+.narrow .vbtn.marks .short {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer {
+    animation: none;
+  }
+  .shot-spin {
+    animation-duration: 2s;
+  }
+  .shot-img,
+  .shot-x,
+  .vbtn {
+    transition: none;
+  }
+}
