@@ -65,7 +65,6 @@ pnpm --filter @overmark/dashboard e2e
 - Add or update tests for behaviour you change.
 - Update the docs (`README.md`, `SELF-HOSTING.md`, `docs/`) when users or operators would notice.
 
-
 ## License
 
 By contributing you agree that your work is licensed under AGPL-3.0-only, except in

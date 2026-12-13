@@ -11,7 +11,6 @@ Include what you found, how to reproduce it, which version (the `version` in
 `https://<your instance>/api/health`) and what an attacker could do with it. A proof of concept
 helps; a working exploit against someone else's instance doesn't.
 
-
 I'll try to answer within a few working days; this is a small project, so that is a goal, not a
 guarantee. I'll keep you posted while I fix it, agree a
 disclosure date with you, and credit you in the release notes unless you'd rather not be named.
