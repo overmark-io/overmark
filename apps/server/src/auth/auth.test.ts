@@ -6,6 +6,7 @@ import { pino } from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ALWAYS_ALLOWED, EMAIL_ONLY } from "../http/auth-routes";
 import { getAdminId } from "../services/instance";
+import { cloudEnv } from "../test/cloud";
 import {
   bindingCookie,
   createTestApp,
@@ -146,7 +147,7 @@ describe.skipIf(!reachable)("sessions", () => {
 describe.skipIf(!reachable)("instance admin claim", () => {
   it("the first account claims; a second does not change it", async () => {
     const t = await createTestApp({
-      env: { OVERMARK_CLOUD: "true", INSTANCE_ADMIN_EMAIL: "first@x.test" },
+      env: { ...cloudEnv, INSTANCE_ADMIN_EMAIL: "first@x.test" },
     });
     try {
       const first = await t.user("first@x.test");

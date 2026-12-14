@@ -2,6 +2,7 @@ import { type DbOrTx, schema } from "@overmark/db";
 import { type Actor, ApiError, can, type Decision, type Resource } from "@overmark/shared";
 import { and, eq, sql } from "drizzle-orm";
 import { recheckActor, refusal } from "../../permissions/recheck";
+import { assertWritable } from "../../plans";
 import { type LoadedProject, type ProjectRow, projectAccess, projectResource } from "../access";
 import type { Caller } from "../audit";
 import { principalOfCaller } from "./principal";
@@ -102,6 +103,7 @@ export type ThreadAction = "manage" | "comment.create" | "comment.follow";
 export interface OpenThreadOptions {
   /** For a reply edit or delete: the reply, locked after the comment. */
   replyId?: string;
+  operation?: "delete" | "read";
   /**
    * Users whose membership rows must not change until commit (an assignee): locked `FOR SHARE`
    * together with the caller's, in the fixed order.
@@ -189,5 +191,12 @@ export async function openThread(
   if (action === "manage") decision = manageDecision(actor, projectRow, reply ?? row);
   else decision = can(actor, action, resource);
   if (!decision.allowed) throw refusal(decision.reason);
+  if (by.billing && !options.operation)
+    await assertWritable(
+      tx,
+      projectRow.organizationId,
+      action === "manage" ? "comment.moderate" : action,
+      by.billing,
+    );
   return { project: projectRow, comment: row, reply, actor, me, decision };
 }

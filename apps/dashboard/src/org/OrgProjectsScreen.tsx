@@ -19,6 +19,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "#compone
 import { isFailure } from "../api/client";
 import { countsQuery } from "../api/queries/comments";
 import { projectsQuery, useSignedInMe } from "../api/queries/me";
+import { useWriteProps } from "../shell/billing-access";
 import { useCurrentOrg } from "../shell/current";
 import { openCreateProjectFor } from "../shell/shell-context";
 
@@ -27,6 +28,7 @@ import { openCreateProjectFor } from "../shell/shell-context";
 // project" with `can.createProject`. No eyebrow: the sidebar names the organization.
 
 export function OrgProjectsScreen() {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const { orgId } = useParams({ from: "/app/o/$orgId/projects" });
   const current = useCurrentOrg();
@@ -51,7 +53,9 @@ export function OrgProjectsScreen() {
   if (!reachable) return <NotFound />;
   const canCreate = current?.id === orgId && current.can?.createProject;
   const newProject = canCreate ? (
-    <Button onClick={() => openCreateProjectFor(orgId)}>New project</Button>
+    <Button {...writeProps} onClick={() => openCreateProjectFor(orgId)}>
+      New project
+    </Button>
   ) : null;
   return (
     <PageFrame>

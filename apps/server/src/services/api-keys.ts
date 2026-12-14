@@ -5,6 +5,7 @@ import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Auth } from "../auth/auth";
 import { recheck } from "../permissions/recheck";
 import type { Plans } from "../plans";
+import { assertWritable } from "../plans";
 import { type Caller, record } from "./audit";
 
 // Organization API keys. The plugin generates, hashes and verifies them; scope lives in
@@ -122,6 +123,7 @@ export async function create(
     .from(member)
     .where(and(eq(member.organizationId, organizationId), eq(member.role, "owner")));
   if (!owner) throw new ApiError("not_found", "No such organization.");
+  if (by.billing) await assertWritable(db, organizationId, "org.apikey.manage", by.billing);
   const created = await auth.api.createApiKey({
     body: {
       name,
@@ -191,7 +193,13 @@ export async function remove(
   keyId: string,
 ): Promise<void> {
   await db.transaction(async (tx) => {
-    await recheck(tx, by, "org.apikey.manage", { type: "organization", organizationId });
+    await recheck(
+      tx,
+      by,
+      "org.apikey.manage",
+      { type: "organization", organizationId },
+      { operation: "delete" },
+    );
     const [row] = await tx
       .delete(apikey)
       .where(and(eq(apikey.id, keyId), eq(apikey.referenceId, organizationId)))

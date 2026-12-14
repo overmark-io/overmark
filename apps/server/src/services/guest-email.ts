@@ -1,13 +1,15 @@
-import { type Db, newId, schema } from "@overmark/db";
+import { type Db, type DbOrTx, newId, schema } from "@overmark/db";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { publicGuestAdmitted } from "../auth/actor";
+import type { Config } from "../config";
 import type { Mailer } from "../mail/types";
+import { assertWritable } from "../plans";
 import { generateToken, hashToken } from "../tokens";
 
 // A confirmed address on a guest (notifications design §4): the widget asks for a one-time code
 // (`omx_`, 10 minutes) that opens the server page; the page emails a confirmation link (`ome_`,
 // 24 hours); its POST sets the address. No account is created; the guest's comments, token and
-// rights stay as they are. The address never appears in an API response.
+// rights stay as they are. Only the owner export includes confirmed addresses.
 
 const { guestEmailRequest, project, projectGuest } = schema;
 
@@ -15,7 +17,18 @@ export const CODE_MINUTES = 10;
 export const CONFIRM_HOURS = 24;
 
 /** Step 1: a code for the page, for a guest the caller has already resolved. */
-export async function createCode(db: Db, guestId: string): Promise<string> {
+export async function createCode(
+  db: Db,
+  guestId: string,
+  billingOrg: false | { id: string; context: Config["billing"] },
+): Promise<string> {
+  if (!billingOrg) return issueCode(db, guestId);
+  return db.transaction(async (tx) => {
+    await assertWritable(tx, billingOrg.id, "project.share", billingOrg.context);
+    return issueCode(tx, guestId);
+  });
+}
+async function issueCode(db: DbOrTx, guestId: string) {
   const code = generateToken("omx_");
   await db.insert(guestEmailRequest).values({
     id: newId(),
@@ -142,13 +155,15 @@ async function lockUsable(
  * project. False when the code doesn't work. With email off nothing is sent (the page says so).
  */
 export async function requestConfirmation(
-  deps: { db: Db; mailer: Mailer; publicUrl: string },
+  deps: { db: Db; mailer: Mailer; publicUrl: string; billing: Config["billing"] },
   code: string,
   email: string,
 ): Promise<boolean> {
   return deps.db.transaction(async (tx) => {
     const locked = await lockUsable(tx, code, "code");
     if (!locked) return false;
+    if (deps.billing)
+      await assertWritable(tx, locked.guest.organizationId, "project.share", deps.billing);
     await tx
       .update(guestEmailRequest)
       .set({ usedAt: sql`now()` })
@@ -181,10 +196,15 @@ export async function requestConfirmation(
 }
 
 /** Step 5 (POST): sets the confirmed address and turns notifications on. Null: doesn't work. */
-export async function confirm(db: Db, token: string): Promise<{ email: string } | null> {
+export async function confirm(
+  db: Db,
+  token: string,
+  billing: Config["billing"],
+): Promise<{ email: string } | null> {
   return db.transaction(async (tx) => {
     const locked = await lockUsable(tx, token, "confirm");
     if (!locked?.req.email) return null;
+    if (billing) await assertWritable(tx, locked.guest.organizationId, "project.share", billing);
     await tx
       .update(guestEmailRequest)
       .set({ usedAt: sql`now()` })

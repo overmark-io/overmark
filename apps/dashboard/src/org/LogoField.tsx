@@ -16,6 +16,7 @@ import { useSignedInMe } from "../api/queries/me";
 import { storageStateQuery } from "../api/queries/settings";
 import { refreshAccessOn } from "../lib/access";
 import { fileSize } from "../lib/bytes";
+import { useWriteProps } from "../shell/billing-access";
 
 // The logo of an organization's emails or a project's override (notifications design §6.3), as a
 // settings row: the hint and the current logo's facts on the left, the logo on a white tile,
@@ -81,6 +82,7 @@ export function LogoField({
   scope: { kind: "org" | "project"; id: string };
   data: BrandingResponse;
 }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -177,6 +179,7 @@ export function LogoField({
               <input
                 ref={input}
                 type="file"
+                {...writeProps}
                 accept={LOGO_LIMITS.types.join(",")}
                 hidden
                 data-testid="logo-file"
@@ -191,6 +194,7 @@ export function LogoField({
                 pending={pending === "upload"}
                 pendingLabel="Uploading…"
                 disabled={pending === "remove"}
+                {...writeProps}
                 aria-describedby={[error ? errorId : null, hintId].filter(Boolean).join(" ")}
                 onClick={() => input.current?.click()}
               >

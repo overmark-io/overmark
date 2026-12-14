@@ -2,6 +2,7 @@ import { apiKey } from "@better-auth/api-key";
 import { bearer } from "better-auth/plugins/bearer";
 import { type MagicLinkOptions, magicLink } from "better-auth/plugins/magic-link";
 import { organization } from "better-auth/plugins/organization";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { ac, roles } from "./access";
 
 export const API_KEY_PREFIX = "omk_";
@@ -9,6 +10,7 @@ export const API_KEY_RATE_LIMIT = { timeWindow: 60_000, maxRequests: 600 };
 export const MAGIC_LINK_EXPIRES_IN_SECONDS = 600;
 
 export interface AuthPluginDeps {
+  cloud: boolean;
   sendMagicLink: MagicLinkOptions["sendMagicLink"];
 }
 
@@ -31,6 +33,13 @@ export function authPlugins(deps: AuthPluginDeps) {
       storeToken: "hashed",
       sendMagicLink: deps.sendMagicLink,
     }),
+    ...(deps.cloud ? [twoFactor({ issuer: "Overmark" })] : []),
     bearer({ requireSignature: true }),
   ];
 }
+
+// Set only by the server on plugin-created sessions, never by the client. Other sessions
+// (including those from before enrollment) are not evidence of a second factor.
+export const factorFields = {
+  twoFactorVerified: { type: "boolean", required: false, input: false, defaultValue: false },
+} as const;

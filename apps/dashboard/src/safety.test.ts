@@ -173,11 +173,11 @@ describe("rendering safety scan", () => {
     expect(files.filter((f) => relative(root, f).startsWith(`ui${"/"}`))).toEqual([]);
   });
 
-  it("no web storage of anything but the next path and the current organization", () => {
+  it("no web storage of anything but the next path, current organization and public plan hint", () => {
     const hits = files
       .filter((f) => /\b(localStorage|sessionStorage)\.setItem\(/.test(readFileSync(f, "utf8")))
       .map((f) => relative(root, f))
       .sort();
-    expect(hits).toEqual(["lib/current-org.ts", "lib/next.ts"]);
+    expect(hits).toEqual(["lib/current-org.ts", "lib/next.ts", "lib/plan-hint.ts"]);
   });
 });

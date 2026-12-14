@@ -12,6 +12,11 @@ export { ApiError };
 export function createErrorHandler(logger: Logger) {
   return (error: Error, c: Context) => {
     if (error instanceof ApiError) {
+      if (error.code === "subscription_required" && c.get("bearerOnly"))
+        return c.json(
+          new ApiError("plan_limit_reached", error.message, error.details).toBody(),
+          402,
+        );
       // 429 and the 503s that say when to come back (upload slots, storage) (review R12).
       if (typeof error.details?.retryAfter === "number") {
         c.header("Retry-After", String(error.details.retryAfter));

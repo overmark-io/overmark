@@ -11,6 +11,7 @@ import { Button as UiButton } from "#components/ui/button";
 import { Card, CardContent, CardRows } from "#components/ui/card";
 import { SettingsRow } from "#components/ui/settings-row";
 import { projectsQuery, useSignedInMe } from "../api/queries/me";
+import { useWriteProps } from "../shell/billing-access";
 import type { CurrentOrg } from "../shell/current";
 import { AgentSnippets } from "./AgentSnippets";
 import { CreateKeyDialog } from "./ApiKeys";
@@ -24,6 +25,7 @@ import { TOOL_LINES } from "./agent-snippets";
 const READ = new Set<string>(MCP_READ_TOOLS);
 
 export function AgentsSection({ org }: { org: CurrentOrg }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const projects = useQuery(projectsQuery(me.user.id, org.id));
   const [creating, setCreating] = useState(false);
@@ -44,7 +46,9 @@ export function AgentsSection({ org }: { org: CurrentOrg }) {
               label="Key"
               description="Each agent signs in with an API key of this organization. Replies and status changes show the key’s name."
             >
-              <Button onClick={() => setCreating(true)}>Create a key for an agent</Button>
+              <Button {...writeProps} onClick={() => setCreating(true)}>
+                Create a key for an agent
+              </Button>
             </SettingsRow>
             <SettingsRow
               control="auto"

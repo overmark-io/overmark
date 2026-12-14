@@ -8,13 +8,14 @@ import {
 } from "@overmark/shared";
 import { eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { adjust, adjustment, listPlans } from "../../billing/admin";
 import { CAPTURE_FROM } from "../../mail/mailer";
 import { authorize } from "../../permissions/authorize";
 import { storageUsage } from "../../services/attachments";
 import * as audit from "../../services/audit";
 import * as instance from "../../services/instance";
 import * as organizations from "../../services/organizations";
-import { parseQuery, type V1Env, who, write } from "../middleware";
+import { parseQuery, pathId, type V1Env, who, write } from "../middleware";
 import type { V1Deps } from "./context";
 
 /** A transfer needs a cookie session signed in within this window (design §4.2). */
@@ -36,7 +37,9 @@ export function instanceRoutes(deps: V1Deps) {
     ]);
     return c.json({
       version: config.version,
+      ...(config.legal ? { legal: config.legal } : {}),
       cloud: config.cloud,
+      ...(config.cloud ? { billing: !!config.billing } : {}),
       emailEnabled: deps.mailer.enabled,
       signup: settings.signup,
       setupRequired: adminId === null,
@@ -124,8 +127,26 @@ export function instanceRoutes(deps: V1Deps) {
   app.get("/instance/organizations", async (c) => {
     const w = await who(c, deps);
     await authorize(deps, w, "instance.org.list", await instanceResource());
-    return c.json({ organizations: await organizations.listAll(db) });
+    return c.json({
+      organizations: config.billing ? await listPlans(db) : await organizations.listAll(db),
+    });
   });
+
+  if (config.billing)
+    app.patch("/instance/organizations/:orgId/billing", async (c) => {
+      const { w, body } = await write(c, deps, adjustment);
+      const resource = await instanceResource();
+      const { caller } = await authorize(deps, w, "instance.settings.update", resource);
+      const { sessionCreatedAt, authMethod } = w.resolved;
+      if (
+        authMethod !== "cookie" ||
+        !sessionCreatedAt ||
+        Date.now() - sessionCreatedAt.getTime() > FRESH_SESSION_MS
+      )
+        throw new ApiError("fresh_session_required", "Sign in again before changing billing.");
+      await adjust(db, caller, resource, pathId(c, "orgId"), body);
+      return c.body(null, 204);
+    });
 
   app.get("/instance/audit", async (c) => {
     const w = await who(c, deps);

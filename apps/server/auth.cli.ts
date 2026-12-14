@@ -6,11 +6,12 @@
 // connection is made.
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { authPlugins } from "./src/auth/plugins";
+import { authPlugins, factorFields } from "./src/auth/plugins";
 
 export const auth = betterAuth({
   database: drizzleAdapter({}, { provider: "pg" }),
   emailAndPassword: { enabled: true },
   rateLimit: { storage: "database" },
-  plugins: authPlugins({ sendMagicLink: async () => {} }),
+  session: { additionalFields: factorFields },
+  plugins: authPlugins({ cloud: true, sendMagicLink: async () => {} }),
 });

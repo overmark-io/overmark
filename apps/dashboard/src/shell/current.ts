@@ -33,6 +33,7 @@ export const ORG_SETTINGS = {
   "api-keys": { title: "API keys", cap: "apiKeys" },
   agents: { title: "Agents (MCP)", cap: "apiKeys" },
   branding: { title: "Branding", cap: "branding" },
+  billing: { title: "Billing", cap: "update" },
   audit: { title: "Audit log", cap: "audit" },
 } as const satisfies Record<string, { title: string; cap: keyof OrgCan }>;
 

@@ -14,6 +14,7 @@ import { getAdminId } from "../services/instance";
 import { resolveWidgetToken } from "../services/widget-connect";
 import { hashToken } from "../tokens";
 import type { Auth } from "./auth";
+import { requireFactor } from "./factor";
 import { API_KEY_PREFIX } from "./plugins";
 
 const { member, project, projectGuest, projectMember } = schema;
@@ -66,7 +67,7 @@ function bearerToken(headers: Headers): string | null {
  * anonymous.
  */
 export async function resolveActor(
-  deps: { auth: Auth; db: DbOrTx },
+  deps: { auth: Auth; db: DbOrTx; config: { cloud: boolean } },
   headers: Headers,
   options: { widget?: true } = {},
 ): Promise<ResolvedActor> {
@@ -83,6 +84,8 @@ export async function resolveActor(
     }
     const ws = await resolveWidgetToken(deps.db, bearer);
     const resolved = await userActor(deps.db, ws.user);
+    if (deps.config.cloud && resolved.actor.type === "user")
+      requireFactor(resolved.actor.isInstanceAdmin, ws.enabled, ws.verified);
     return {
       ...resolved,
       authMethod: "widget",
@@ -110,6 +113,12 @@ export async function resolveActor(
   }
   if (!session) return ANONYMOUS;
   const resolved = await userActor(deps.db, session.user);
+  if (deps.config.cloud && resolved.actor.type === "user")
+    requireFactor(
+      resolved.actor.isInstanceAdmin,
+      "twoFactorEnabled" in session.user && session.user.twoFactorEnabled,
+      "twoFactorVerified" in session.session && session.session.twoFactorVerified,
+    );
   return {
     ...resolved,
     authMethod,

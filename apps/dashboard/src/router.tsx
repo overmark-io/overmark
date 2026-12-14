@@ -100,6 +100,16 @@ const signInRoute = createRoute({
   component: lazyRouteComponent(() => import("./account/SignInScreen"), "SignInScreen"),
 });
 
+const factorRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/two-factor",
+  beforeLoad: async ({ context }) => {
+    const { instance } = await load(context.queryClient);
+    if (!instance.cloud) throw redirect({ to: "/", replace: true });
+  },
+  component: lazyRouteComponent(() => import("./account/TwoFactor"), "TwoFactor"),
+});
+
 const signUpRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/sign-up",
@@ -380,6 +390,7 @@ const notFoundRoute = createRoute({
 
 export const routeTree = rootRoute.addChildren([
   setupRoute,
+  factorRoute,
   signInRoute,
   signUpRoute,
   checkEmailRoute,

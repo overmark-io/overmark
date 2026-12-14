@@ -24,6 +24,7 @@ export interface RequestActor {
 }
 
 export interface AuthorizeDeps {
+  config: { billing: Caller["billing"] };
   db: DbOrTx;
   instanceAccess: InstanceAccessLog;
 }
@@ -41,7 +42,7 @@ const STATUS_FOR = {
   not_found: () => new ApiError("not_found", "Not found."),
 } as const;
 
-export function callerFor(ra: RequestActor, decision: Allowed): Caller {
+export function callerFor(ra: RequestActor, decision: Allowed, billing: Caller["billing"]): Caller {
   const { actor } = ra;
   switch (actor.type) {
     case "user":
@@ -51,6 +52,7 @@ export function callerFor(ra: RequestActor, decision: Allowed): Caller {
         label: ra.label ?? actor.userId,
         via: decision.via,
         ip: ra.ip,
+        billing,
       };
     case "api_key":
       return {
@@ -59,6 +61,7 @@ export function callerFor(ra: RequestActor, decision: Allowed): Caller {
         label: ra.label ?? actor.keyId,
         via: decision.via,
         ip: ra.ip,
+        billing,
       };
     case "guest":
       return {
@@ -67,6 +70,7 @@ export function callerFor(ra: RequestActor, decision: Allowed): Caller {
         label: ra.label ?? "guest",
         via: decision.via,
         ip: ra.ip,
+        billing,
       };
     case "anonymous":
       throw new Error("callerFor: anonymous actors are never allowed");
@@ -82,7 +86,7 @@ export async function authorize(
 ): Promise<Authorized> {
   const decision = can(ra.actor, action, resource);
   if (!decision.allowed) throw STATUS_FOR[decision.reason]();
-  const caller = callerFor(ra, decision);
+  const caller = callerFor(ra, decision, deps.config.billing);
   // Every allowed step of the instance admin into an organization that is not theirs is
   // noted, whatever the method: a write that changes nothing writes no audit row of its own.
   if (decision.via === "instance" && resource.type !== "instance" && ra.actor.type === "user") {

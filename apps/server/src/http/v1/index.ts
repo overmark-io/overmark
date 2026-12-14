@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { billingRoutes } from "../../billing/routes";
 import { meRoutes } from "../me";
 import { noStore, type V1Env } from "../middleware";
 import { commentRoutes } from "./comments";
@@ -28,6 +29,7 @@ export function v1Routes(deps: V1Deps) {
   app.route("/", meSessionRoutes(deps));
   app.route("/", notificationRoutes(deps));
   app.route("/", instanceRoutes(deps));
+  if (deps.polar) app.route("/", billingRoutes(deps, deps.polar));
   app.route("/", organizationRoutes(deps));
   app.route("/", projectRoutes(deps));
   app.route("/", webhookRoutes(deps));

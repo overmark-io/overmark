@@ -40,6 +40,7 @@ import { isFailure } from "../api/client";
 import { projectQuery, useSignedInMe } from "../api/queries/me";
 import { alternateOrigin, openOnSiteUrl } from "../lib/open-on-site";
 import { siteOrigin } from "../lib/snippet";
+import { AccessContext, useOrgAccess, useWriteProps } from "../shell/billing-access";
 import { Body, Name, PrincipalAvatar } from "./Body";
 import { Composer } from "./Composer";
 import { ContextCard, type OpenOnSite, PageLine } from "./ContextCard";
@@ -78,6 +79,7 @@ export function Thread({ commentId, onClose, backLabel, onGone }: ThreadProps) {
   const uid = useSignedInMe().user.id;
   const projectId = t.comment?.projectId ?? "";
   const project = useQuery({ ...projectQuery(uid, projectId), enabled: Boolean(uid && projectId) });
+  const access = useOrgAccess(project.data?.project.organizationId);
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useId();
   const layout = useLayout();
@@ -171,148 +173,150 @@ export function Thread({ commentId, onClose, backLabel, onGone }: ThreadProps) {
   );
 
   return (
-    <ThreadFrame
-      onClose={onClose}
-      backLabel={backLabel}
-      header={
-        <ThreadHeader
-          c={c}
-          t={t}
-          onEdit={() => setEditing("comment")}
-          onDeleted={() => toast("Comment deleted")}
-          onRemoveScreenshot={askRemoveShot}
-        />
-      }
-    >
-      {controlError ? (
-        <div className="px-4 pt-2 sm:px-6" role="alert">
-          <FieldMessage>{controlError}</FieldMessage>
-        </div>
-      ) : null}
-      <div
-        className={cn(
-          "flex min-h-0 min-w-0 flex-1 flex-col in-data-thread-screen:flex-[1_0_auto]",
-          side &&
-            "grid grid-cols-[minmax(0,1fr)_300px] grid-rows-[minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(0,1fr)_320px]",
-        )}
+    <AccessContext.Provider value={access}>
+      <ThreadFrame
+        onClose={onClose}
+        backLabel={backLabel}
+        header={
+          <ThreadHeader
+            c={c}
+            t={t}
+            onEdit={() => setEditing("comment")}
+            onDeleted={() => toast("Comment deleted")}
+            onRemoveScreenshot={askRemoveShot}
+          />
+        }
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col in-data-thread-screen:flex-[1_0_auto]">
-          <div
-            ref={scroller}
-            data-thread-scroll=""
-            className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-4 pb-6 sm:px-6 sm:pt-5 *:max-w-[680px] in-data-thread-screen:flex-[1_0_auto] in-data-thread-screen:overflow-visible"
-          >
-            {side ? pageLine : null}
-            <article aria-labelledby={heading} className="flex flex-col gap-5">
-              <Heading id={heading} className="sr-only">
-                Comment by {c.author.name}
-              </Heading>
-              <Entry
-                item={c}
-                replyId={null}
-                t={t}
-                projectId={c.projectId}
-                editing={editing === "comment"}
-                onEditing={(on) => setEditing(on ? "comment" : null)}
-              />
-              {side ? null : (
-                // Below 1280 px the message comes first, then the page and its context, so a
-                // thread with a screenshot shows the comment on the first screen (review O-3).
-                <div data-thread-context-inline="" className="flex min-w-0 flex-col gap-5">
-                  {pageLine}
-                  <ContextCard
-                    comment={c}
-                    onRemoveScreenshot={c.canManage && c.screenshot ? askRemoveShot : undefined}
+        {controlError ? (
+          <div className="px-4 pt-2 sm:px-6" role="alert">
+            <FieldMessage>{controlError}</FieldMessage>
+          </div>
+        ) : null}
+        <div
+          className={cn(
+            "flex min-h-0 min-w-0 flex-1 flex-col in-data-thread-screen:flex-[1_0_auto]",
+            side &&
+              "grid grid-cols-[minmax(0,1fr)_300px] grid-rows-[minmax(0,1fr)] min-[1440px]:grid-cols-[minmax(0,1fr)_320px]",
+          )}
+        >
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col in-data-thread-screen:flex-[1_0_auto]">
+            <div
+              ref={scroller}
+              data-thread-scroll=""
+              className="relative flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain px-4 pt-4 pb-6 sm:px-6 sm:pt-5 *:max-w-[680px] in-data-thread-screen:flex-[1_0_auto] in-data-thread-screen:overflow-visible"
+            >
+              {side ? pageLine : null}
+              <article aria-labelledby={heading} className="flex flex-col gap-5">
+                <Heading id={heading} className="sr-only">
+                  Comment by {c.author.name}
+                </Heading>
+                <Entry
+                  item={c}
+                  replyId={null}
+                  t={t}
+                  projectId={c.projectId}
+                  editing={editing === "comment"}
+                  onEditing={(on) => setEditing(on ? "comment" : null)}
+                />
+                {side ? null : (
+                  // Below 1280 px the message comes first, then the page and its context, so a
+                  // thread with a screenshot shows the comment on the first screen (review O-3).
+                  <div data-thread-context-inline="" className="flex min-w-0 flex-col gap-5">
+                    {pageLine}
+                    <ContextCard
+                      comment={c}
+                      onRemoveScreenshot={c.canManage && c.screenshot ? askRemoveShot : undefined}
+                    />
+                  </div>
+                )}
+                {failedLoad ? (
+                  <ErrorBlock
+                    onRetry={() => void t.query.refetch()}
+                    error={t.query.error}
+                    retrying={t.query.isFetching}
+                    inline
+                  />
+                ) : t.replies === null ? (
+                  <div className="flex flex-col gap-3 pl-8" aria-busy="true">
+                    <span className="sr-only">Loading replies</span>
+                    <Skeleton className="h-4 w-2/3" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </div>
+                ) : t.replies.length || t.pending.length ? (
+                  <ol aria-label="Replies" className="m-0 flex list-none flex-col gap-4 p-0">
+                    {t.replies.map((r) => (
+                      <li key={r.id}>
+                        <Entry
+                          item={r}
+                          replyId={r.id}
+                          t={t}
+                          projectId={c.projectId}
+                          editing={editing === `reply:${r.id}`}
+                          onEditing={(on) => setEditing(on ? `reply:${r.id}` : null)}
+                        />
+                      </li>
+                    ))}
+                    {t.pending.map((p) => (
+                      <li key={p.id}>
+                        <PendingRow p={p} t={t} />
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+              </article>
+            </div>
+            {canComment && !failedLoad ? (
+              <div className="flex-none bg-background px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] sm:px-6 sm:pb-4 in-data-thread-screen:sticky in-data-thread-screen:bottom-0">
+                <div className="max-w-[680px]">
+                  <Composer
+                    key={commentId}
+                    threadId={commentId}
+                    projectId={c.projectId}
+                    onSend={(model, body) => t.reply(model, body)}
                   />
                 </div>
-              )}
-              {failedLoad ? (
-                <ErrorBlock
-                  onRetry={() => void t.query.refetch()}
-                  error={t.query.error}
-                  retrying={t.query.isFetching}
-                  inline
-                />
-              ) : t.replies === null ? (
-                <div className="flex flex-col gap-3 pl-8" aria-busy="true">
-                  <span className="sr-only">Loading replies</span>
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="h-4 w-1/2" />
-                </div>
-              ) : t.replies.length || t.pending.length ? (
-                <ol aria-label="Replies" className="m-0 flex list-none flex-col gap-4 p-0">
-                  {t.replies.map((r) => (
-                    <li key={r.id}>
-                      <Entry
-                        item={r}
-                        replyId={r.id}
-                        t={t}
-                        projectId={c.projectId}
-                        editing={editing === `reply:${r.id}`}
-                        onEditing={(on) => setEditing(on ? `reply:${r.id}` : null)}
-                      />
-                    </li>
-                  ))}
-                  {t.pending.map((p) => (
-                    <li key={p.id}>
-                      <PendingRow p={p} t={t} />
-                    </li>
-                  ))}
-                </ol>
-              ) : null}
-            </article>
-          </div>
-          {canComment && !failedLoad ? (
-            <div className="flex-none bg-background px-4 pt-2 pb-[calc(12px+env(safe-area-inset-bottom))] sm:px-6 sm:pb-4 in-data-thread-screen:sticky in-data-thread-screen:bottom-0">
-              <div className="max-w-[680px]">
-                <Composer
-                  key={commentId}
-                  threadId={commentId}
-                  projectId={c.projectId}
-                  onSend={(model, body) => t.reply(model, body)}
-                />
               </div>
+            ) : null}
+          </div>
+          {side ? (
+            // The context panel: its own scroller beside the messages.
+            <div
+              data-thread-context=""
+              className="relative flex min-h-0 min-w-0 flex-col gap-6 overflow-y-auto overscroll-contain border-l border-border px-5 pt-5 pb-6"
+            >
+              <ContextCard
+                comment={c}
+                side
+                onRemoveScreenshot={c.canManage && c.screenshot ? askRemoveShot : undefined}
+              />
             </div>
           ) : null}
         </div>
-        {side ? (
-          // The context panel: its own scroller beside the messages.
-          <div
-            data-thread-context=""
-            className="relative flex min-h-0 min-w-0 flex-col gap-6 overflow-y-auto overscroll-contain border-l border-border px-5 pt-5 pb-6"
-          >
-            <ContextCard
-              comment={c}
-              side
-              onRemoveScreenshot={c.canManage && c.screenshot ? askRemoveShot : undefined}
-            />
-          </div>
-        ) : null}
-      </div>
-      <ConfirmDialog
-        open={confirmShot}
-        onClose={() => setConfirmShot(false)}
-        title="Remove the screenshot?"
-        confirmLabel="Remove screenshot"
-        pending={Boolean(t.busy.screenshot)}
-        error={shotError}
-        fallbackFocus={() =>
-          scroller.current
-            ?.closest("[data-thread]")
-            ?.querySelector<HTMLElement>("[aria-label='More actions']")
-        }
-        onConfirm={async () => {
-          const message = await t.removeScreenshot();
-          if (message) setShotError(message);
-          else {
-            setConfirmShot(false);
-            toast("Screenshot removed");
+        <ConfirmDialog
+          open={confirmShot}
+          onClose={() => setConfirmShot(false)}
+          title="Remove the screenshot?"
+          confirmLabel="Remove screenshot"
+          pending={Boolean(t.busy.screenshot)}
+          error={shotError}
+          fallbackFocus={() =>
+            scroller.current
+              ?.closest("[data-thread]")
+              ?.querySelector<HTMLElement>("[aria-label='More actions']")
           }
-        }}
-      >
-        It’s deleted for everyone. The comment stays. This can’t be undone.
-      </ConfirmDialog>
-    </ThreadFrame>
+          onConfirm={async () => {
+            const message = await t.removeScreenshot();
+            if (message) setShotError(message);
+            else {
+              setConfirmShot(false);
+              toast("Screenshot removed");
+            }
+          }}
+        >
+          It’s deleted for everyone. The comment stays. This can’t be undone.
+        </ConfirmDialog>
+      </ThreadFrame>
+    </AccessContext.Provider>
   );
 }
 
@@ -382,6 +386,7 @@ function ThreadHeader({
   onDeleted: () => void;
   onRemoveScreenshot: () => void;
 }) {
+  const writeProps = useWriteProps();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -404,6 +409,7 @@ function ThreadHeader({
               variant="ghost"
               className="-ml-2 flex-none gap-1.5 px-2"
               aria-label={`Status: ${STATUS_WORDS[c.status]}, change`}
+              {...writeProps}
               aria-busy={t.busy.status || undefined}
             >
               <StatusMarker status={c.status} labelled={false} />
@@ -434,6 +440,7 @@ function ThreadHeader({
       {c.canManage ? (
         <Button
           className="flex-none"
+          {...writeProps}
           onClick={() => t.setStatus(c.status === "resolved" ? "open" : "resolved")}
         >
           {c.status === "resolved" ? (
@@ -468,6 +475,7 @@ function ThreadHeader({
         >
           {c.following !== null ? (
             <DropdownMenuCheckboxItem
+              {...(!c.following ? writeProps : {})}
               checked={c.following}
               aria-busy={t.busy.follow || undefined}
               onSelect={() => t.setFollow(!c.following)}
@@ -492,6 +500,7 @@ function ThreadHeader({
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
+                {...writeProps}
                 onSelect={() => {
                   editChosen.current = true;
                   setCloseAtOnce(true);
@@ -548,6 +557,7 @@ function ThreadHeader({
 }
 
 function AssigneeControl({ c, t }: { c: Comment; t: ThreadState }) {
+  const writeProps = useWriteProps();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
   const { people, loading } = usePeople(c.projectId, "user", q, open);
@@ -573,6 +583,7 @@ function AssigneeControl({ c, t }: { c: Comment; t: ThreadState }) {
           c.assignee ? "flex-initial" : "flex-none",
         )}
         aria-label={c.assignee ? `Assigned to ${c.assignee.name}, change` : "Assign"}
+        {...writeProps}
         aria-busy={t.busy.assign || undefined}
       >
         {c.assignee ? (
@@ -638,6 +649,7 @@ function Entry({
   editing: boolean;
   onEditing: (on: boolean) => void;
 }) {
+  const writeProps = useWriteProps();
   const key = replyId ? (`reply:${replyId}` as const) : ("comment" as const);
   const [draft, setDraft] = useState<MentionModel | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -721,6 +733,7 @@ function Entry({
               }}
             >
               <DropdownMenuItem
+                {...writeProps}
                 onSelect={() => {
                   editChosen.current = true;
                   setCloseAtOnce(true);
@@ -774,7 +787,7 @@ function Entry({
             <Button variant="ghost" onClick={() => setMode("view")}>
               Cancel
             </Button>
-            <Button type="submit" pending={busy} disabled={!valid}>
+            <Button type="submit" pending={busy} disabled={!valid} {...writeProps}>
               Save
             </Button>
           </div>
@@ -804,6 +817,7 @@ function Entry({
 }
 
 function PendingRow({ p, t }: { p: PendingReply; t: ThreadState }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   return (
     <div className="flex min-w-0 flex-col gap-1" data-state={p.state}>
@@ -824,7 +838,7 @@ function PendingRow({ p, t }: { p: PendingReply; t: ThreadState }) {
       {p.state === "failed" ? (
         <div className="flex flex-wrap items-center gap-2 pl-8" role="alert">
           <FieldMessage>Not sent · {p.error}</FieldMessage>
-          <Button variant="secondary" size="sm" onClick={() => t.retryReply(p.id)}>
+          <Button variant="secondary" size="sm" {...writeProps} onClick={() => t.retryReply(p.id)}>
             Retry
           </Button>
           <Button variant="ghost" size="sm" onClick={() => t.discardReply(p.id)}>

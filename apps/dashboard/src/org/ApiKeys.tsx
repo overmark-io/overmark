@@ -33,6 +33,7 @@ import { apiKeysQuery, orgMembersQuery } from "../api/queries/settings";
 import { refreshAccessOn } from "../lib/access";
 import { apiKeySchema } from "../lib/schemas";
 import { shortDate } from "../lib/time";
+import { useWriteProps } from "../shell/billing-access";
 import type { CurrentOrg } from "../shell/current";
 import { AgentSnippets } from "./AgentSnippets";
 
@@ -42,6 +43,7 @@ import { AgentSnippets } from "./AgentSnippets";
 // dialog closes. It never reaches the query cache, the URL, storage or the console.
 
 export function ApiKeysSection({ org }: { org: CurrentOrg }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -91,7 +93,11 @@ export function ApiKeysSection({ org }: { org: CurrentOrg }) {
       {/* No section title: the page's h1 and line already say "API keys" (review S3). */}
       <SettingsSection
         description="A key acts as this organization. Comments it writes appear under the key’s name."
-        aside={<Button onClick={() => setCreating(true)}>Create key</Button>}
+        aside={
+          <Button {...writeProps} onClick={() => setCreating(true)}>
+            Create key
+          </Button>
+        }
       >
         {query.isPending ? (
           <TableSkeleton rows={2} columns={5} phoneRow={113} />

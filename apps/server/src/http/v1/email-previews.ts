@@ -83,6 +83,7 @@ export function emailPreviewRoutes(deps: V1Deps) {
     const branding = await brandingFor(c);
     const templates: EmailPreviewList["templates"] = [];
     for (const id of EMAIL_PREVIEW_IDS) {
+      if (!config.billing && id.startsWith("billing-")) continue;
       const sample = SAMPLES[id];
       const b = brandingOf(id, branding);
       const { subject } = await renderEmail(sample.message, b);
@@ -97,6 +98,8 @@ export function emailPreviewRoutes(deps: V1Deps) {
   });
 
   app.get("/organizations/:orgId/email-previews/:file", async (c) => {
+    if (!config.billing && c.req.param("file").startsWith("billing-"))
+      throw new ApiError("not_found", "No such template.");
     const match = ID.exec(c.req.param("file"));
     if (!match) throw new ApiError("not_found", "No such email preview.");
     const id = match[1] as EmailPreviewId;

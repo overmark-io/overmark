@@ -9,11 +9,12 @@ import { Note } from "#components/note";
 import { TextField } from "#components/text-field";
 import { api } from "../api/client";
 import { keys } from "../api/keys";
-import { messageFor } from "../api/messages";
+import { messageFor, projectLimit, readOnlyMessage } from "../api/messages";
 import { useSignedInMe } from "../api/queries/me";
 import { refreshAccessOn } from "../lib/access";
 import { DOMAIN_HELP, domainEntryFrom } from "../lib/domains";
 import { projectCreateSchema } from "../lib/schemas";
+import { useOrgAccess } from "../shell/billing-access";
 
 // Create project (dashboard design §5.4): name and one optional website address, checked with
 // the shared domain rule; then the install screen.
@@ -26,6 +27,14 @@ export function CreateProjectDialog({
   onClose: () => void;
 }) {
   const me = useSignedInMe();
+  const access = useOrgAccess(orgId);
+  const cap = access?.projects;
+  const owner = me.organizations.find((o) => o.id === orgId)?.can?.transfer;
+  const limit = access?.reason
+    ? readOnlyMessage(access.reason)
+    : cap && cap.max !== null && cap.used >= cap.max
+      ? projectLimit(cap.used, cap.max, owner ? undefined : access?.owner)
+      : null;
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -44,7 +53,7 @@ export function CreateProjectDialog({
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (pending || !orgId) return;
+    if (pending || !orgId || limit) return;
     const entry = site.trim() === "" ? null : domainEntryFrom(site);
     const next: typeof errors = {};
     if (site.trim() !== "" && (entry === null || !isValidDomainPattern(entry))) {
@@ -68,6 +77,7 @@ export function CreateProjectDialog({
         { body: parsed.data },
       );
       void queryClient.invalidateQueries({ queryKey: keys.projects(me.user.id, orgId) });
+      void queryClient.invalidateQueries({ queryKey: [me.user.id, "access", orgId] });
       void queryClient.invalidateQueries({ queryKey: keys.me });
       onClose();
       await navigate({ to: "/p/$projectId/install", params: { projectId: project.id } });
@@ -90,14 +100,31 @@ export function CreateProjectDialog({
           <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form="create-project" pending={pending} pendingLabel="Creating…">
+          <Button
+            disabled={!!limit}
+            type="submit"
+            form="create-project"
+            pending={pending}
+            pendingLabel="Creating…"
+          >
             Create project
           </Button>
         </>
       }
     >
       <form id="create-project" onSubmit={submit} noValidate className="flex flex-col gap-5">
+        {limit && (
+          <Note role="alert" tone="warn">
+            {limit}{" "}
+            {owner && (
+              <a className="underline" href={`/o/${orgId}/settings/billing`}>
+                View billing
+              </a>
+            )}
+          </Note>
+        )}
         <TextField
+          disabled={!!limit}
           label="Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -106,6 +133,7 @@ export function CreateProjectDialog({
           maxLength={200}
         />
         <TextField
+          disabled={!!limit}
           label="Website address"
           placeholder="shop.example.com"
           value={site}

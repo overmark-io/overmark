@@ -58,7 +58,11 @@ export interface Who extends RequestActor {
  */
 export async function who(
   c: Context<V1Env>,
-  deps: { auth: Auth; db: Db; config: Pick<Config, "publicUrl" | "nodeEnv" | "trustedProxyHops"> },
+  deps: {
+    auth: Auth;
+    db: Db;
+    config: Pick<Config, "publicUrl" | "nodeEnv" | "trustedProxyHops" | "cloud">;
+  },
 ): Promise<Who> {
   if (!SAFE_METHODS.has(c.req.method) && !c.get("bodyRead")) {
     throw new BodyOrderError(c.req.method, c.req.path);

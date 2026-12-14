@@ -2,7 +2,26 @@ import { describe, expect, it } from "vitest";
 import { createLimiter, DEFAULT_RATE_LIMITS, scaleRateLimits } from "./rate-limit";
 
 describe("in-memory limiter", () => {
+  it.each([
+    "signupIpDay",
+    "signupGlobalHour",
+    "accountEmailAddress",
+    "orgCreateUser",
+    "inviteEmailsTrial",
+    "exportOrg",
+  ] as const)("%s uses a separate window per key", (bucket) => {
+    let now = 0;
+    const l = createLimiter(DEFAULT_RATE_LIMITS, () => now);
+    const { max, windowMs } = DEFAULT_RATE_LIMITS[bucket];
+    l.hit(bucket, "a", max);
+    now = windowMs - 1;
+    expect(() => l.hit(bucket, "a")).toThrow(expect.objectContaining({ code: "rate_limited" }));
+    l.hit(bucket, "b");
+    now++;
+    l.hit(bucket, "a");
+  });
   const limits = {
+    ...DEFAULT_RATE_LIMITS,
     inviteLookup: { max: 2, windowMs: 1000 },
     inviteAccept: { max: 1, windowMs: 1000 },
     inviteCreate: { max: 1, windowMs: 1000 },

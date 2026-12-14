@@ -18,6 +18,7 @@ import {
   type World,
 } from "../../test/world";
 import { databaseReachable } from "../../test-db";
+import { DEFAULT_RATE_LIMITS } from "../rate-limit";
 
 // Behaviour of comments and replies over REST (comments design part A, tests 6–14 and 17–20).
 
@@ -1157,7 +1158,7 @@ describe.skipIf(!reachable)("comments over REST", () => {
           commentsPerProject: 1,
           storageBytes: null,
         }),
-        assertWithin: createPlans({ billing: true }).assertWithin,
+        assertWithin: createPlans(w.t.config).assertWithin,
         assertRoom: async () => {},
       };
       const limited: Plans = {
@@ -1224,6 +1225,7 @@ describe.skipIf(!reachable)("comments over REST", () => {
     it("commentWrite and commentSearch → 429 with Retry-After; keys are exempt from commentWrite", async () => {
       const t2 = w.t.rebuild({
         rateLimits: {
+          ...DEFAULT_RATE_LIMITS,
           inviteLookup: { max: 100, windowMs: 60_000 },
           inviteAccept: { max: 100, windowMs: 60_000 },
           inviteCreate: { max: 100, windowMs: 60_000 },
@@ -1291,6 +1293,7 @@ describe.skipIf(!reachable)("comments over REST", () => {
     it("commentRead → 429 per principal", async () => {
       const t2 = w.t.rebuild({
         rateLimits: {
+          ...DEFAULT_RATE_LIMITS,
           inviteLookup: { max: 100, windowMs: 60_000 },
           inviteAccept: { max: 100, windowMs: 60_000 },
           inviteCreate: { max: 100, windowMs: 60_000 },

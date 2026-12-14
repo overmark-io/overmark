@@ -156,7 +156,10 @@ export async function remove(
   ids: Ids & { replyId: string },
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    const open = await openThread(tx, by, ids, "manage", { replyId: ids.replyId });
+    const open = await openThread(tx, by, ids, "manage", {
+      replyId: ids.replyId,
+      operation: "delete",
+    });
     const reply = open.reply;
     if (!reply) throw new ApiError("not_found", "No such reply.");
     await tx

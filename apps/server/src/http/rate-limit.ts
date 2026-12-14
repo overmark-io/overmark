@@ -12,6 +12,14 @@ export interface RateLimit {
 
 export interface RateLimits {
   inviteLookup: RateLimit;
+  signupIpDay: RateLimit;
+  signupGlobalHour: RateLimit;
+  accountEmailAddress: RateLimit;
+  magicSignInAddress: RateLimit;
+  orgCreateUser: RateLimit;
+  inviteEmailsTrial: RateLimit;
+  exportOrg: RateLimit;
+
   inviteAccept: RateLimit;
   inviteCreate: RateLimit;
   /** Comment and reply writes, per principal; API keys exempt (their own limit applies). */
@@ -66,9 +74,21 @@ export interface RateLimits {
   webhookManage: RateLimit;
   /** Webhook test sends and redeliveries, per user. */
   webhookSend: RateLimit;
+  billingCheckout: RateLimit;
+  billingPortal: RateLimit;
+  billingPlan: RateLimit;
+  billingWebhookIp: RateLimit;
+  billingLookup: RateLimit;
 }
 
 export const DEFAULT_RATE_LIMITS: RateLimits = {
+  signupIpDay: { max: 10, windowMs: 24 * 3600_000 },
+  signupGlobalHour: { max: 300, windowMs: 1 * 3600_000 },
+  magicSignInAddress: { max: 20, windowMs: 24 * 3600_000 },
+  accountEmailAddress: { max: 3, windowMs: 24 * 3600_000 },
+  orgCreateUser: { max: 5, windowMs: 24 * 3600_000 },
+  inviteEmailsTrial: { max: 20, windowMs: 24 * 3600_000 },
+  exportOrg: { max: 2, windowMs: 1 * 3600_000 },
   inviteLookup: { max: 30, windowMs: 60_000 },
   inviteAccept: { max: 10, windowMs: 60_000 },
   inviteCreate: { max: 30, windowMs: 60 * 60_000 },
@@ -99,6 +119,11 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   logoRead: { max: 6000, windowMs: 60_000 },
   mcpUnauthIp: { max: 30, windowMs: 60_000 },
   webhookManage: { max: 60, windowMs: 10 * 60_000 },
+  billingCheckout: { max: 10, windowMs: 600000 },
+  billingPortal: { max: 10, windowMs: 600000 },
+  billingPlan: { max: 5, windowMs: 3600000 },
+  billingWebhookIp: { max: 600, windowMs: 60000 },
+  billingLookup: { max: 10, windowMs: 600000 },
   webhookSend: { max: 10, windowMs: 60_000 },
 };
 

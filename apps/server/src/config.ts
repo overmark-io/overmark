@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { existsSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { z } from "zod";
@@ -77,6 +78,12 @@ const optionalBooleanFlag = () =>
 
 const optionalString = () => z.preprocess(emptyToUndefined, z.string().optional());
 
+function ledgerKey(value: string) {
+  if (/^[a-f0-9]+$/i.test(value)) return value.length % 2 === 0 ? Buffer.from(value, "hex") : null;
+  const bytes = Buffer.from(value, "base64");
+  return bytes.toString("base64") === value ? bytes : null;
+}
+
 const envSchema = z
   .object({
     DATABASE_URL: z.preprocess(
@@ -93,6 +100,8 @@ const envSchema = z
         message: "must be at least 32 characters (generate one with: openssl rand -base64 48)",
       }),
     ),
+    OVERMARK_TERMS_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https$/ }).optional()),
+    OVERMARK_PRIVACY_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https$/ }).optional()),
     PUBLIC_URL: z.preprocess(
       emptyToUndefined,
       z
@@ -158,6 +167,16 @@ const envSchema = z
         .default(1),
     ),
     OVERMARK_CLOUD: booleanFlag(),
+    OVERMARK_TRIAL_LEDGER_KEY: optionalString().transform((value) =>
+      value ? ledgerKey(value) : null,
+    ),
+    POLAR_ENV: z.preprocess(emptyToUndefined, z.enum(["sandbox", "production"]).optional()),
+    POLAR_ACCESS_TOKEN: optionalString(),
+    POLAR_WEBHOOK_SECRET: optionalString(),
+    POLAR_PRODUCT_STUDIO_MONTH: optionalString(),
+    POLAR_PRODUCT_STUDIO_YEAR: optionalString(),
+    POLAR_PRODUCT_AGENCY_MONTH: optionalString(),
+    POLAR_PRODUCT_AGENCY_YEAR: optionalString(),
     OVERMARK_BILLING: booleanFlag(),
     SMTP_HOST: z.preprocess(emptyToUndefined, z.string().trim().optional()),
     SMTP_PORT: z.preprocess(
@@ -315,6 +334,48 @@ const envSchema = z
         message: "can only be true when OVERMARK_CLOUD=true",
       });
     }
+    if (env.OVERMARK_CLOUD && (env.OVERMARK_TRIAL_LEDGER_KEY?.length ?? 0) < 32)
+      ctx.addIssue({
+        code: "custom",
+        path: ["OVERMARK_TRIAL_LEDGER_KEY"],
+        message:
+          "requires at least 32 random bytes as hex or base64 when OVERMARK_CLOUD=true (openssl rand -hex 32)",
+      });
+    if (env.OVERMARK_CLOUD && !env.SMTP_HOST)
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_HOST"],
+        message: "is required when OVERMARK_CLOUD=true",
+      });
+    if (env.OVERMARK_CLOUD && env.OVERMARK_BILLING) {
+      const products = new Set<string>();
+      for (const name of [
+        "POLAR_ENV",
+        "POLAR_ACCESS_TOKEN",
+        "POLAR_WEBHOOK_SECRET",
+        "POLAR_PRODUCT_STUDIO_MONTH",
+        "POLAR_PRODUCT_STUDIO_YEAR",
+        "POLAR_PRODUCT_AGENCY_MONTH",
+        "POLAR_PRODUCT_AGENCY_YEAR",
+      ] as const) {
+        const value = env[name];
+        if (!value)
+          ctx.addIssue({
+            code: "custom",
+            path: [name],
+            message: "is required when OVERMARK_BILLING=true",
+          });
+        else if (name.startsWith("POLAR_PRODUCT_")) {
+          if (!z.uuid().safeParse(value).success || products.has(value))
+            ctx.addIssue({
+              code: "custom",
+              path: [name],
+              message: "must be a distinct Polar product UUID",
+            });
+          products.add(value);
+        }
+      }
+    }
     if (env.SMTP_HOST && !env.SMTP_FROM) {
       ctx.addIssue({
         code: "custom",
@@ -461,11 +522,22 @@ export interface SmtpConfig {
   from: string;
 }
 
+/** Pass the digest function, not the secret, to every path that can initialize a trial. */
+export interface BillingContext {
+  trialDigest(normalizedEmail: string): string;
+}
+export interface PolarConfig extends BillingContext {
+  env: "sandbox" | "production";
+  token: string;
+  secret: string;
+  products: Record<"studio" | "agency", Record<"month" | "year", string>>;
+}
 export interface Config {
   databaseUrl: string;
   authSecret: string;
   /** Normalised: origin plus optional path, never a trailing slash. */
   publicUrl: string;
+  legal?: { terms: string | null; privacy: string | null };
   port: number;
   nodeEnv: "production" | "development" | "test";
   logLevel: (typeof LOG_LEVELS)[number];
@@ -477,8 +549,8 @@ export interface Config {
   trustedProxyHops: number;
   /** The hosted cloud: open sign-up by default, named instance admin required. */
   cloud: boolean;
-  /** Plan limits on (cloud only). Read by `plans` alone. */
-  billing: boolean;
+  polar?: PolarConfig;
+  billing: false | BillingContext;
   /** Null when SMTP_HOST is unset: every email feature is off. */
   smtp: SmtpConfig | null;
   /** Seconds a notification digest collects updates before it is sent (§2.1); 0–3600. */
@@ -512,12 +584,30 @@ export function parseEnv(
     return { ok: false, errors };
   }
   const e = result.data;
+  if (!e.OVERMARK_BILLING) {
+    const errors = Object.keys(env)
+      .filter((k) => k.startsWith("POLAR_") && env[k]?.trim())
+      .map((k) => `${k} requires OVERMARK_BILLING=true.`);
+    if (errors.length) return { ok: false, errors };
+  }
+  const key = e.OVERMARK_TRIAL_LEDGER_KEY;
+  const billing =
+    e.OVERMARK_BILLING && key
+      ? {
+          trialDigest: (email: string) => createHmac("sha256", key).update(email).digest("hex"),
+        }
+      : false;
   return {
     ok: true,
     config: {
       databaseUrl: e.DATABASE_URL,
       authSecret: e.AUTH_SECRET,
       publicUrl: e.PUBLIC_URL,
+      ...(e.OVERMARK_TERMS_URL || e.OVERMARK_PRIVACY_URL
+        ? {
+            legal: { terms: e.OVERMARK_TERMS_URL ?? null, privacy: e.OVERMARK_PRIVACY_URL ?? null },
+          }
+        : {}),
       port: e.PORT,
       nodeEnv: e.NODE_ENV,
       logLevel: e.LOG_LEVEL,
@@ -525,7 +615,27 @@ export function parseEnv(
       instanceAdminEmail: e.INSTANCE_ADMIN_EMAIL ?? null,
       trustedProxyHops: e.TRUSTED_PROXY_HOPS,
       cloud: e.OVERMARK_CLOUD,
-      billing: e.OVERMARK_BILLING,
+      billing,
+      ...(billing
+        ? {
+            polar: {
+              ...billing,
+              env: e.POLAR_ENV as PolarConfig["env"],
+              token: e.POLAR_ACCESS_TOKEN as string,
+              secret: e.POLAR_WEBHOOK_SECRET as string,
+              products: {
+                studio: {
+                  month: e.POLAR_PRODUCT_STUDIO_MONTH as string,
+                  year: e.POLAR_PRODUCT_STUDIO_YEAR as string,
+                },
+                agency: {
+                  month: e.POLAR_PRODUCT_AGENCY_MONTH as string,
+                  year: e.POLAR_PRODUCT_AGENCY_YEAR as string,
+                },
+              },
+            },
+          }
+        : {}),
       smtp:
         e.SMTP_HOST && e.SMTP_FROM
           ? {

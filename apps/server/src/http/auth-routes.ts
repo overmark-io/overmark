@@ -1,8 +1,10 @@
+import { type Db, schema } from "@overmark/db";
 import { ApiError } from "@overmark/shared";
 import type { Context, Next } from "hono";
 import { serialize } from "hono/utils/cookie";
 import type { Auth } from "../auth/auth";
-import { CLIENT_IP_HEADER } from "../auth/auth";
+import { CLIENT_IP_HEADER, eqLower, suppressMagicMail } from "../auth/auth";
+import { FACTOR_PATHS, guardAccount } from "../auth/factor";
 import {
   addBinding,
   bindingCookieOptions,
@@ -12,8 +14,11 @@ import {
   signupCapture,
 } from "../auth/signup-binding";
 import type { Config } from "../config";
+import type { Logger } from "../logger";
+import type { Mailer } from "../mail/types";
 import { readAuthBody } from "./auth-body";
 import { clientIp } from "./client-ip";
+import type { Limiter } from "./rate-limit";
 
 // Better Auth's HTTP surface is an allowlist (design §2.2). Everything else under /api/auth,
 // including every /organization/* and /api-key/* endpoint, answers our 404. Server-side
@@ -81,10 +86,10 @@ export function loggablePath(path: string): string {
   return known ? `${AUTH_BASE_PATH}${known}/…` : `${AUTH_BASE_PATH}/…`;
 }
 
-export function createAuthGate(options: { emailEnabled: boolean }) {
+export function createAuthGate(options: { emailEnabled: boolean; cloud?: boolean }) {
   return async (c: Context, next: Next) => {
     const subPath = c.req.path.slice(AUTH_BASE_PATH.length) || "/";
-    const entry = allowlistEntry(subPath);
+    const entry = options.cloud && FACTOR_PATHS.has(subPath) ? subPath : allowlistEntry(subPath);
     if (entry && isEmailOnly(entry) && !options.emailEnabled) {
       throw new ApiError("email_disabled", "Email is not configured on this instance.");
     }
@@ -118,20 +123,101 @@ export function authHeaders(c: Context, trustedProxyHops: number): Headers {
 export function createAuthHandler(
   auth: Auth,
   options: {
+    mailer: Mailer;
+    limiter: Limiter;
+    logger: Logger;
     trustedProxyHops: number;
     emailEnabled: boolean;
-    config: Pick<Config, "authSecret" | "publicUrl">;
+    db: Db;
+    config: Pick<Config, "authSecret" | "publicUrl" | "cloud" | "instanceAdminEmail">;
   },
 ) {
+  let nextAlert = 0;
+  async function chargeSignup(headers: Headers) {
+    options.limiter.hit("signupIpDay", headers.get(CLIENT_IP_HEADER) ?? "unknown");
+    try {
+      options.limiter.hit("signupGlobalHour", "instance");
+    } catch (error) {
+      const to = options.config.instanceAdminEmail;
+      if (to && Date.now() >= nextAlert) {
+        nextAlert = Date.now() + 3600000;
+        options.logger.error("Cloud sign-up hourly limit reached");
+        await options.mailer
+          .send({
+            to,
+            template: "signup-alert",
+            payload: { url: `${options.config.publicUrl}/admin/settings` },
+          })
+          .catch(() => options.logger.error("Could not queue sign-up alert"));
+      }
+      throw error;
+    }
+  }
   return async (c: Context) => {
     const subPath = c.req.path.slice(AUTH_BASE_PATH.length) || "/";
     const headers = authHeaders(c, options.trustedProxyHops);
     const body = await readAuthBody(subPath, c.req.raw);
+    let suppressMail = false;
+    if (options.config.cloud) {
+      if (
+        body &&
+        c.req.method === "POST" &&
+        (subPath === "/sign-up/email" || subPath === "/sign-in/magic-link")
+      ) {
+        const email = JSON.parse(body)?.email;
+        const [existing] =
+          typeof email === "string"
+            ? await options.db
+                .select({ id: schema.user.id })
+                .from(schema.user)
+                .where(eqLower(email))
+                .limit(1)
+            : [];
+        if (!existing) {
+          try {
+            await chargeSignup(headers);
+          } catch (error) {
+            if (
+              subPath !== "/sign-in/magic-link" ||
+              !(error instanceof ApiError) ||
+              error.code !== "rate_limited"
+            )
+              throw error;
+            suppressMail = true;
+          }
+        }
+      }
+      if (FACTOR_PATHS.has(subPath)) {
+        c.header("Cache-Control", "no-store");
+        const input = body ? JSON.parse(body) : null;
+        if (
+          input?.trustDevice ||
+          input?.disableSession ||
+          (input?.method && input.method !== "totp")
+        )
+          throw new ApiError("validation", "Use TOTP or a backup code, without device trust.");
+      }
+      if (
+        FACTOR_PATHS.has(subPath) ||
+        [
+          "/change-password",
+          "/update-user",
+          "/list-sessions",
+          "/revoke-session",
+          "/revoke-sessions",
+          "/revoke-other-sessions",
+        ].includes(subPath)
+      ) {
+        const session = await auth.api.getSession({ headers });
+        if (session) await guardAccount(options.db, subPath, session);
+      }
+    }
     const request = new Request(c.req.raw.url, {
       method: c.req.method,
       headers,
       body: body === null || c.req.method === "GET" || c.req.method === "HEAD" ? undefined : body,
     });
+    if (suppressMail) return suppressMagicMail.run(true, () => auth.handler(request));
     if (!options.emailEnabled || subPath !== "/sign-up/email") {
       return auth.handler(request);
     }

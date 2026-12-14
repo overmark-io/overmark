@@ -5,6 +5,7 @@ import { Button } from "#components/button";
 import { Kbd } from "#components/ui/kbd";
 import { cn } from "#lib/utils";
 import { FINE_POINTER, isApple, useMedia } from "../lib/media";
+import { useWriteProps } from "../shell/billing-access";
 import { MentionInput, type MentionInputHandle } from "./MentionInput";
 
 // The reply box: a card (shadow-1, radius 10) holding a bare mention field that grows, and a
@@ -25,6 +26,7 @@ export function Composer({
   projectId: string;
   onSend: (model: MentionModel, body: string) => void;
 }) {
+  const writeProps = useWriteProps();
   const [model, setModel] = useState<MentionModel>(() => drafts.get(threadId) ?? emptyModel());
   const input = useRef<MentionInputHandle>(null);
   const fine = useMedia(FINE_POINTER);
@@ -40,7 +42,7 @@ export function Composer({
   };
 
   const send = () => {
-    if (empty || tooLong) return;
+    if (writeProps.disabled || empty || tooLong) return;
     onSend(model, toBody(model));
     change(emptyModel());
     input.current?.focus();
@@ -61,7 +63,7 @@ export function Composer({
         onChange={change}
         onSubmit={send}
         label="Reply"
-        placeholder="Reply…"
+        placeholder={writeProps["aria-description"] ?? "Reply…"}
         minRows={1}
         maxRows={8}
         listSide="above"
@@ -86,7 +88,7 @@ export function Composer({
             {isApple() ? "⌘ ↵" : "Ctrl ↵"}
           </Kbd>
         ) : null}
-        <Button type="submit" size="sm" disabled={empty || tooLong}>
+        <Button type="submit" size="sm" disabled={empty || tooLong} {...writeProps}>
           Reply
         </Button>
       </div>

@@ -29,7 +29,9 @@ describe.skipIf(!reachable)("email previews (N13)", () => {
     const res = await w.call(w.users.owner, "GET", base());
     expect(res.status).toBe(200);
     const body = (await res.json()) as EmailPreviewList;
-    expect(body.templates.map((t) => t.id)).toEqual([...EMAIL_PREVIEW_IDS]);
+    expect(body.templates.map((t) => t.id)).toEqual(
+      EMAIL_PREVIEW_IDS.filter((id) => !id.startsWith("billing-")),
+    );
     const byId = new Map(body.templates.map((t) => [t.id, t]));
     expect(byId.get("notification-digest")?.subject).toBe("3 updates on Marketing site");
     expect(byId.get("notification-reply")?.fromName).toBe("Acme Studio");
@@ -43,6 +45,7 @@ describe.skipIf(!reachable)("email previews (N13)", () => {
 
   it("renders each id as HTML and text with the preview CSP", async () => {
     for (const id of EMAIL_PREVIEW_IDS) {
+      if (id.startsWith("billing-")) continue;
       const html = await w.call(w.users.orgAdmin, "GET", `${base()}/${id}.html`);
       expect(html.status, id).toBe(200);
       expect(html.headers.get("content-type")).toBe("text/html; charset=utf-8");

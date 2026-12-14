@@ -68,6 +68,8 @@ export type {
 
 /** `GET /instance`: public, before sign-in. */
 export interface InstanceInfo {
+  billing?: boolean;
+  legal?: { terms: string | null; privacy: string | null };
   version: string;
   cloud: boolean;
   emailEnabled: boolean;
@@ -106,6 +108,7 @@ export interface ProjectCan {
 }
 
 export interface MeUser {
+  twoFactorEnabled?: boolean;
   id: string;
   name: string;
   email: string;
@@ -419,7 +422,41 @@ export interface StorageStatus {
 }
 
 /** A row of `GET /instance/organizations`. */
+export type Plan = "trial" | "studio" | "agency" | "free";
+export interface AccessInfo {
+  access: "full" | "read_only";
+  reason: "trial_ended" | "past_due" | "no_plan" | "suspended" | "canceled" | null;
+  status: "trialing" | "active" | "past_due" | "ended";
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  overrideUntil: string | null;
+}
+export interface BannerInfo extends AccessInfo {
+  owner: string;
+  pastDueAt: string | null;
+  cancelAtPeriodEnd: boolean;
+  projects: { used: number; max: number | null } | null;
+}
+export interface BillingInfo extends AccessInfo {
+  plan: Plan;
+  interval: "month" | "year" | null;
+  subscribedPlan: "studio" | "agency" | null;
+  cancelAtPeriodEnd: boolean;
+  pastDueAt: string | null;
+  endedAt: string | null;
+  payer: { name: string; id: string } | null;
+  canManage: boolean;
+  canOpenPortal: boolean;
+  usage: Record<"projects" | "storageBytes", { used: number; max: number | null }>;
+}
 export interface InstanceOrganization extends Organization {
+  billing?: AccessInfo & {
+    plan: Plan;
+    storageBytes: number;
+    payer: string | null;
+    deleteAfter: string | null;
+    canExtend: boolean;
+  };
   memberCount: number;
   projectCount: number;
 }

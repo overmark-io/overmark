@@ -115,6 +115,53 @@ export const SAMPLES: Record<EmailPreviewId, { label: string; message: EmailMess
       payload: notification([{ ...thread("reply"), dashboardUrl: null }], "guest"),
     },
   },
+  "billing-trial_ending": {
+    label: "Trial ending",
+    message: {
+      template: "trial",
+      payload: {
+        kind: "trial_ending",
+        organizationName: "Acme",
+        url: "#",
+        endsAt: AT,
+        ended: false,
+      },
+    },
+  },
+  "billing-trial_ended": {
+    label: "Trial ended",
+    message: {
+      template: "trial",
+      payload: { kind: "trial_ended", organizationName: "Acme", url: "#", endsAt: AT, ended: true },
+    },
+  },
+  "billing-subscription_ended": {
+    label: "Subscription ended",
+    message: {
+      template: "trial",
+      payload: {
+        kind: "subscription_ended",
+        organizationName: "Acme",
+        url: "#",
+        endsAt: AT,
+        ended: true,
+      },
+    },
+  },
+  "billing-reminder": {
+    label: "Read-only reminder",
+    message: {
+      template: "trial",
+      payload: { kind: "reminder", organizationName: "Acme", url: "#", endsAt: AT, ended: true },
+    },
+  },
+  "billing-deletion": {
+    label: "Deletion notice",
+    message: {
+      template: "trial",
+      payload: { kind: "deletion", organizationName: "Acme", url: "#", endsAt: AT, ended: true },
+    },
+  },
   "organization-invite": {
     label: "Organization invite",
     message: {

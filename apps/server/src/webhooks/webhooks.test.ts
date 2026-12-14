@@ -510,7 +510,14 @@ describe.skipIf(!reachable)("webhooks", () => {
           await recordChange(
             tx,
             { events: w.t.events },
-            { type: "user", id: w.users.owner.userId, label: "o", via: "organization", ip: null },
+            {
+              billing: w.t.config.billing,
+              type: "user",
+              id: w.users.owner.userId,
+              label: "o",
+              via: "organization",
+              ip: null,
+            },
             p,
             {
               kind: "comment.status_changed",

@@ -103,7 +103,13 @@ export async function list(
  * Inside the caller's transaction: locks the caller's and the target's membership rows (fixed
  * order) and returns the caller's decision as it is now (review N2).
  */
-async function freshDecision(tx: DbOrTx, by: Caller, target: Target, userId?: string) {
+async function freshDecision(
+  tx: DbOrTx,
+  by: Caller,
+  target: Target,
+  userId?: string,
+  operation?: "delete",
+) {
   const [row] = await tx
     .select()
     .from(project)
@@ -112,6 +118,7 @@ async function freshDecision(tx: DbOrTx, by: Caller, target: Target, userId?: st
     );
   if (!row) throw new ApiError("not_found", "No such project.");
   return recheck(tx, by, "project.share", projectResource(row), {
+    operation,
     others: userId === undefined ? [] : [userId],
   });
 }
@@ -238,7 +245,7 @@ export async function remove(
   return deps.db.transaction(async (tx) => {
     // Lock order (comments design §5.2): the threads assigned to them before membership rows.
     await lockAssignedThreads(tx, [target.projectId], userId);
-    const fresh = decision === null ? null : await freshDecision(tx, by, target, userId);
+    const fresh = decision === null ? null : await freshDecision(tx, by, target, userId, "delete");
     const current = await lockMember(tx, target.projectId, userId);
     if (
       decision !== null &&
@@ -277,7 +284,7 @@ export async function revokeGuest(
   guestId: string,
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    await freshDecision(tx, by, target);
+    await freshDecision(tx, by, target, undefined, "delete");
     const [row] = await tx
       .select({ id: projectGuest.id, name: projectGuest.name, revokedAt: projectGuest.revokedAt })
       .from(projectGuest)

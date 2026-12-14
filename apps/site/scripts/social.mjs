@@ -26,6 +26,10 @@ try {
     const lines = {
       home: ["Comment", "right here."],
       alternatives: ["Website feedback", "tools compared"],
+      terms: ["Overmark Cloud", "Terms of service"],
+      privacy: ["Overmark Cloud", "Privacy policy"],
+      dpa: ["Data processing", "agreement"],
+      subprocessors: ["Overmark Cloud", "Sub-processors"],
       pricing: ["What does", "Overmark cost?"],
       "self-host": ["Run Overmark", "on your server."],
       404: ["Nothing to", "pin here."],

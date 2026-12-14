@@ -2,16 +2,16 @@
 import Arrow from "../components/Arrow.astro";
 import Layout from "../components/Layout.astro";
 import Ledger from "../components/Ledger.astro";
-import { guide } from "../site";
+import {cloud, guide} from "../site";
 ---
-<Layout title="Overmark Pricing: Free Self-Hosting and Cloud Plans" description="Self-host Overmark without a software fee. See what you’ll need to run it, what’s included and the status of the planned hosted service.">
+<Layout title="Overmark Pricing: Free Self-Hosting and Cloud Plans" description={cloud.live?`Self-host for free or try Overmark Cloud with a ${cloud.trialDays}-day trial. No card required.`:"Self-host Overmark without a software fee. See what you’ll need to run it, what’s included and the status of the planned hosted service."}>
   <section class="grid band"><div class="wrap lead">
     <span class="mono">Pricing</span>
     <h1>What does Overmark <span class="selection">cost?</span></h1>
     <p>There’s no software fee to run Overmark yourself. You pay for the server and storage.</p>
   </div></section>
   <section class="wrap sheet">
-    <div class="copy"><h2>Hosting plans</h2><p>Self-host today. Overmark Cloud isn’t available yet.</p>
+    <div class="copy"><h2>Hosting plans</h2><p>{cloud.live?`Self-host for free or start a ${cloud.trialDays}-day trial of Overmark Cloud. No card required.`:"Self-host today. Overmark Cloud isn’t available yet."}</p>
       <a class="primary" href="/self-host">See install steps <Arrow /></a>
     </div>
     <Ledger />

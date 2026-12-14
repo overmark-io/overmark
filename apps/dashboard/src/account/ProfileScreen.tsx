@@ -276,12 +276,33 @@ function PasswordSection() {
 }
 
 export function ProfileScreen() {
+  const cloud = useInstance().data?.cloud;
+  const enabled = useSignedInMe().user.twoFactorEnabled;
   return (
     <PageFrame>
       <PageHeader title="Profile" description="Your name, email and password on this instance." />
       <PageBody>
         <ProfileCard />
         <PasswordSection />
+        {cloud && (
+          <SettingsSection title="Two-factor authentication">
+            <Card>
+              <SettingsRow
+                control="auto"
+                label={enabled ? "Enabled" : "Not enabled"}
+                description="Use a code from your authenticator app when you sign in."
+              >
+                <Button variant="secondary" asChild>
+                  <a href="/two-factor">
+                    {enabled
+                      ? "Manage two-factor authentication"
+                      : "Set up two-factor authentication"}
+                  </a>
+                </Button>
+              </SettingsRow>
+            </Card>
+          </SettingsSection>
+        )}
         {/* Apart from Change password (emil: destructive actions away from the main one). */}
         <SettingsSection title="Session">
           <Card>

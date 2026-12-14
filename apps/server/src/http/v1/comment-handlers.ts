@@ -105,7 +105,7 @@ async function allowed(
   action: Action,
 ): Promise<Authorized> {
   if (!decision.allowed) throw refusal(decision.reason);
-  const caller = callerFor(w, decision);
+  const caller = callerFor(w, decision, deps.config.billing);
   if (decision.via === "instance" && w.actor.type === "user") {
     await deps.instanceAccess.note(deps.db, caller, organizationId, action);
   }

@@ -7,6 +7,7 @@ import { keys } from "./api/keys";
 import { meQuery } from "./api/queries/me";
 import { clearCurrentOrg } from "./lib/current-org";
 import { clearStoredNext } from "./lib/next";
+import { clearPlanHint } from "./lib/plan-hint";
 
 // The session (dashboard design §2.7, §10.3). The HttpOnly cookie is the only credential; the
 // dashboard stores nothing about it and learns who it is from `/me`. Sign-out, a 401 anywhere
@@ -48,14 +49,19 @@ let channel: BroadcastChannel | null = null;
 let lastUserId: string | null | undefined;
 
 /**
- * Drops every cached response and the dashboard's own storage keys. `/me` becomes null first:
+ * Drops every account response and the dashboard’s own storage keys. `/me` becomes null first:
  * mounted observers keep their last data when entries are merely removed, so the signed-in
  * layout must see "nobody" before anything else goes, and unmounts at once (§10.3).
  */
 export function clearAll(queryClient: QueryClient, options: { keepInvite?: boolean } = {}): void {
   void queryClient.cancelQueries();
   queryClient.setQueryData(keys.me, null);
-  queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] });
+  // Keep public instance discovery. Removing it would start a second request in the sign-in
+  // guard that the signed-in shell's last observer cancels when it unmounts.
+  queryClient.removeQueries({
+    predicate: (q) => q.queryKey[0] !== keys.me[0] && q.queryKey[0] !== keys.instance[0],
+  });
+  clearPlanHint();
   queryClient.getMutationCache().clear();
   clearStoredNext();
   clearCurrentOrg();

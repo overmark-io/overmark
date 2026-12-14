@@ -1,13 +1,16 @@
-import { type Db, type DbOrTx, newId, schema } from "@overmark/db";
+import { type Db, type DbOrTx, newId, schema, type Tx } from "@overmark/db";
 import { ApiError, isOrgRole, type OrgRole } from "@overmark/shared";
 import type { OrganizationMember } from "@overmark/shared/types";
 import { and, asc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import { union } from "drizzle-orm/pg-core";
+import type { Polar } from "../billing/polar";
+import { live } from "../billing/state";
 import type { Config } from "../config";
 import type { Events } from "../events";
 import { recheck } from "../permissions/recheck";
+import { billingRow, startTrial } from "../plans";
 import { parseApiKeyMetadata } from "./api-keys";
-import { type Caller, record } from "./audit";
+import { type Caller, record, SYSTEM_CALLER } from "./audit";
 import { lockAssignedThreads, organizationProjectIds, releasePerson } from "./comments/release";
 import { getSettings } from "./instance";
 
@@ -84,6 +87,22 @@ function isUniqueViolation(error: unknown, constraint?: string): boolean {
   return !constraint || (pg.constraint_name ?? pg.constraint) === constraint;
 }
 
+// Serialize creation and transfer to the same owner before counting their unpaid organizations.
+async function checkUnpaidLimit(tx: Tx, ownerUserId: string, transfer = false) {
+  await tx.select({ id: user.id }).from(user).where(eq(user.id, ownerUserId)).for("update");
+  const [owned] = await tx.execute<{ n: number }>(
+    sql`select count(*)::int as n from member m left join organization_billing b on b.organization_id=m.organization_id where m.user_id=${ownerUserId} and m.role='owner' and (b.polar_subscription_id is null or b.status not in ('active','past_due'))`,
+  );
+  if (owned && owned.n >= 3)
+    throw new ApiError(
+      "plan_limit_reached",
+      transfer
+        ? "The new owner can’t receive another unpaid organization."
+        : "You can own up to three organizations without a subscription.",
+      transfer ? {} : { limit: "unpaidOrganizations", used: owned.n, max: 3 },
+    );
+}
+
 /**
  * Creates the organization with `ownerUserId` as its owner. Without a slug one is derived from
  * the name (with a random suffix if taken); an explicit slug that is taken → 409 `slug_taken`.
@@ -109,6 +128,7 @@ export async function create(
           // instance admin, as they are now (the route decided from earlier reads).
           const { orgCreation } = await getSettings(tx, options.recheck);
           await recheck(tx, by, "org.create", { type: "instance", orgCreation });
+          if (options.recheck.cloud) await checkUnpaidLimit(tx, ownerUserId);
         }
         const now = new Date();
         const [org] = await tx
@@ -123,6 +143,7 @@ export async function create(
           role: "owner",
           createdAt: now,
         });
+        if (by.billing) await startTrial(tx, org.id, by.billing);
         await record(tx, by, {
           action: "org.create",
           organizationId: org.id,
@@ -192,27 +213,43 @@ export async function update(
  * Deletes the organization. Members, projects, invites, guests, branding and queued emails go
  * with it by foreign key; API keys have none (`reference_id`), so they are deleted here.
  */
-export async function remove(db: Db, by: Caller, organizationId: string): Promise<void> {
+export async function remove(
+  db: Db,
+  by: Caller,
+  organizationId: string,
+  polar?: Polar,
+): Promise<void> {
+  let revoked: string | null = null;
+  if (by.billing) {
+    const current = await db.transaction(async (tx) => {
+      await recheck(tx, by, "org.delete", { type: "organization", organizationId });
+      return billingRow(tx, organizationId, by.billing, "share");
+    });
+    if (live(current) && current.polarSubscriptionId) {
+      if (!polar) throw new ApiError("billing_unavailable", "Billing unavailable.");
+      const response = await polar.revoke(current.polarSubscriptionId);
+      if (response.id !== current.polarSubscriptionId || response.status !== "canceled")
+        throw new ApiError("billing_unavailable", "Polar did not confirm cancellation.");
+      revoked = response.id;
+    }
+  }
   await db.transaction(async (tx) => {
     const [org] = await tx
-      .select({ name: organization.name, slug: organization.slug })
+      .select({ id: organization.id })
       .from(organization)
       .where(eq(organization.id, organizationId))
       .for("update");
     if (!org) throw new ApiError("not_found", "No such organization.");
     await recheck(tx, by, "org.delete", { type: "organization", organizationId });
-    const keys = await tx
-      .delete(apikey)
-      .where(eq(apikey.referenceId, organizationId))
-      .returning({ id: apikey.id });
+    if (by.billing) {
+      const current = await billingRow(tx, organizationId, by.billing, "update");
+      if (live(current) && current.polarSubscriptionId !== revoked)
+        throw new ApiError("conflict", "Subscription changed. Try again.");
+    }
+    await tx.delete(apikey).where(eq(apikey.referenceId, organizationId));
     await tx.delete(organization).where(eq(organization.id, organizationId));
-    await record(tx, by, {
-      action: "org.delete",
-      organizationId,
-      targetType: "organization",
-      targetId: organizationId,
-      meta: { name: org.name, slug: org.slug, apiKeysDeleted: keys.length },
-    });
+    await tx.delete(schema.auditLog).where(eq(schema.auditLog.organizationId, organizationId));
+    await record(tx, SYSTEM_CALLER, { action: "org.delete", organizationId });
   });
 }
 
@@ -359,6 +396,7 @@ export async function removeMember(
       { type: "organization", organizationId },
       {
         others: [userId],
+        operation: "delete",
       },
     );
     const [row] = await tx
@@ -372,6 +410,11 @@ export async function removeMember(
         "owner_required",
         "The organization owner cannot be removed; transfer ownership first.",
       );
+    }
+    if (by.billing) {
+      const current = await billingRow(tx, organizationId, by.billing, "share");
+      if (current.billingUserId === userId && live(current) && !current.cancelAtPeriodEnd)
+        throw new ApiError("conflict", "Cancel the subscription before removing its payer.");
     }
     await tx.delete(member).where(eq(member.id, row.id));
     const projectRoles = await tx
@@ -520,6 +563,7 @@ export async function transferOwnership(
   by: Caller,
   organizationId: string,
   toUserId: string,
+  cloud = false,
 ): Promise<{ ownerId: string }> {
   return db.transaction(async (tx) => {
     // Every member row, in id order (the lock order of `recheck`), then the caller's right
@@ -540,6 +584,8 @@ export async function transferOwnership(
         "Ownership can only be transferred to an existing admin of the organization.",
       );
     }
+    if (cloud && (!by.billing || !live(await billingRow(tx, organizationId, by.billing, "share"))))
+      await checkUnpaidLimit(tx, toUserId, true);
     // Demote first: the partial unique index allows only one owner at any moment.
     await tx.update(member).set({ role: "admin" }).where(eq(member.id, owner.id));
     await tx.update(member).set({ role: "owner" }).where(eq(member.id, target.id));

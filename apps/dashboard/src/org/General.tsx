@@ -22,12 +22,13 @@ import { SettingsRow } from "#components/ui/settings-row";
 import { api } from "../api/client";
 import { keys } from "../api/keys";
 import { messageFor } from "../api/messages";
-import { orgQuery, useSignedInMe } from "../api/queries/me";
+import { orgQuery, useInstance, useSignedInMe } from "../api/queries/me";
 import { orgMembersQuery } from "../api/queries/settings";
 import { refreshAccessOn } from "../lib/access";
 import { useForm } from "../lib/form";
 import { isAdminRow } from "../lib/roles";
 import { orgNameSchema } from "../lib/schemas";
+import { useWriteProps } from "../shell/billing-access";
 import type { CurrentOrg } from "../shell/current";
 
 // General: a card of rows for the name and short name (`can.update`; Save and Cancel in the
@@ -44,6 +45,7 @@ const NAME_ROWS = [
 
 export function GeneralSection({ org }: { org: CurrentOrg }) {
   const me = useSignedInMe();
+  const billing = useInstance().data?.billing;
   const details = useQuery(orgQuery(me.user.id, org.id));
   const can = org.can;
   return (
@@ -57,6 +59,23 @@ export function GeneralSection({ org }: { org: CurrentOrg }) {
           <RowsSkeleton rows={NAME_ROWS} />
         )
       ) : null}
+      {billing && org.member && can?.transfer && (
+        <SettingsSection title="Export data">
+          <Card>
+            <SettingsRow
+              control="auto"
+              label="Organization data"
+              description="Download a JSON file with comments, members and links to screenshots. Two exports per hour."
+            >
+              <Button variant="secondary" asChild>
+                <a download href={`/api/v1/organizations/${org.id}/export`}>
+                  Export JSON
+                </a>
+              </Button>
+            </SettingsRow>
+          </Card>
+        </SettingsSection>
+      )}
       {can?.transfer ? <TransferSection org={org} /> : null}
       {can?.delete ? (
         <DangerZone>
@@ -68,6 +87,7 @@ export function GeneralSection({ org }: { org: CurrentOrg }) {
 }
 
 function NameForm({ org, organization }: { org: CurrentOrg; organization: Organization }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -105,6 +125,7 @@ function NameForm({ org, organization }: { org: CurrentOrg; organization: Organi
           >
             {({ id, describedBy }) => (
               <Input
+                {...writeProps}
                 id={id}
                 aria-describedby={describedBy}
                 aria-invalid={form.errors.name ? true : undefined}
@@ -123,6 +144,7 @@ function NameForm({ org, organization }: { org: CurrentOrg; organization: Organi
           >
             {({ id, describedBy }) => (
               <Input
+                {...writeProps}
                 id={id}
                 aria-describedby={describedBy}
                 aria-invalid={form.errors.slug ? true : undefined}

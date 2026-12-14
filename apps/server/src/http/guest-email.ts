@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Db } from "@overmark/db";
-import { singleLine } from "@overmark/shared";
+import { ApiError, singleLine } from "@overmark/shared";
 import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -16,7 +16,7 @@ import type { Limiter } from "./rate-limit";
 
 // Guest email pages (notifications design §4.2, steps 2–5). GETs show a page and change nothing;
 // the POSTs are same-origin forms of at most 8 KiB. The answer to step 3 is the same for any
-// address (no enumeration); the address never appears in an API response.
+// address (no enumeration); only the owner export includes confirmed addresses.
 
 export const GUEST_EMAIL_PATH = "/guest/email";
 export const GUEST_CONFIRM_PATH = "/guest/email/confirm";
@@ -28,7 +28,7 @@ const emailSchema = singleLine(254).pipe(z.email());
 
 export interface GuestEmailDeps {
   db: Db;
-  config: Pick<Config, "publicUrl" | "nodeEnv" | "trustedProxyHops">;
+  config: Pick<Config, "publicUrl" | "nodeEnv" | "trustedProxyHops" | "billing">;
   limiter: Limiter;
   mailer: Mailer;
 }
@@ -52,7 +52,7 @@ export function guestEmailRoutes(app: Hono, deps: GuestEmailDeps) {
   const page = async (
     c: Context,
     content: PageContent,
-    status: 200 | 400 | 403 | 413 | 415 = 200,
+    status: 200 | 400 | 402 | 403 | 413 | 415 = 200,
     projectId?: string,
   ) => {
     const branding = projectId
@@ -61,6 +61,11 @@ export function guestEmailRoutes(app: Hono, deps: GuestEmailDeps) {
     const { html, headers } = renderPage({ ...content, label: "Notifications" }, branding);
     return c.body(html, status, headers);
   };
+
+  function readOnly(c: Context, projectId: string, error: unknown) {
+    if (!(error instanceof ApiError && error.code === "subscription_required")) throw error;
+    return page(c, { title: "Email updates unavailable", body: [error.message] }, 402, projectId);
+  }
 
   /** Same origin, form-encoded, ≤ 8 KiB; else a page answer. */
   async function readForm(c: Context): Promise<URLSearchParams | Response> {
@@ -142,11 +147,19 @@ export function guestEmailRoutes(app: Hono, deps: GuestEmailDeps) {
       "guestEmailAddress",
       createHash("sha256").update(email.toLowerCase()).digest("hex"),
     );
-    const sent = await guestEmail.requestConfirmation(
-      { db: deps.db, mailer: deps.mailer, publicUrl: deps.config.publicUrl },
-      code,
-      email,
-    );
+    const sent = await guestEmail
+      .requestConfirmation(
+        {
+          db: deps.db,
+          mailer: deps.mailer,
+          publicUrl: deps.config.publicUrl,
+          billing: deps.config.billing,
+        },
+        code,
+        email,
+      )
+      .catch((error) => readOnly(c, state.projectId, error));
+    if (sent instanceof Response) return sent;
     if (!sent) return page(c, broken, 400);
     return page(
       c,
@@ -191,8 +204,12 @@ export function guestEmailRoutes(app: Hono, deps: GuestEmailDeps) {
       TOKEN.test(token) && token.startsWith("ome_")
         ? await guestEmail.peekConfirm(deps.db, token)
         : null;
-    const done = state ? await guestEmail.confirm(deps.db, token) : null;
-    if (!state || !done) return page(c, brokenConfirm, 400);
+    if (!state) return page(c, brokenConfirm, 400);
+    const done = await guestEmail
+      .confirm(deps.db, token, deps.config.billing)
+      .catch((error) => readOnly(c, state.projectId, error));
+    if (done instanceof Response) return done;
+    if (!done) return page(c, brokenConfirm, 400);
     return page(
       c,
       {

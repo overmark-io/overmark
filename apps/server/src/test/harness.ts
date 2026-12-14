@@ -17,7 +17,7 @@ import { SIGNUP_BINDING_COOKIE } from "../auth/signup-binding";
 import { type Config, parseEnv } from "../config";
 import { createEvents, type Events } from "../events";
 import type { Captcha } from "../http/captcha";
-import type { RateLimits } from "../http/rate-limit";
+import { DEFAULT_RATE_LIMITS, type RateLimits } from "../http/rate-limit";
 import type { Logger } from "../logger";
 import { createMailer, type OutboxMailer } from "../mail/mailer";
 import type { MailTransport } from "../mail/outbox";
@@ -86,6 +86,8 @@ export function fixturePaths(): ServerPaths {
 }
 
 export interface TestAppOptions {
+  browserAssets?: boolean;
+  polar?: AppDeps["polar"];
   /** Extra environment for `parseEnv`, e.g. `{ INSTANCE_ADMIN_EMAIL: "a@x.test" }`. */
   env?: Record<string, string | undefined>;
   /** Use a recording mailer (email on). Default: the disabled mailer. */
@@ -128,6 +130,7 @@ export interface TestAppOptions {
 
 type BuildOptions = Pick<
   TestAppOptions,
+  | "polar"
   | "env"
   | "email"
   | "transport"
@@ -141,6 +144,8 @@ type BuildOptions = Pick<
 >;
 
 export const TEST_RATE_LIMITS: RateLimits = {
+  ...DEFAULT_RATE_LIMITS,
+  signupIpDay: { max: 100_000, windowMs: 86_400_000 },
   inviteLookup: { max: 100_000, windowMs: 60_000 },
   inviteAccept: { max: 100_000, windowMs: 60_000 },
   inviteCreate: { max: 100_000, windowMs: 60_000 },
@@ -169,6 +174,11 @@ export const TEST_RATE_LIMITS: RateLimits = {
   logoRead: { max: 100_000, windowMs: 60_000 },
   mcpUnauthIp: { max: 100_000, windowMs: 60_000 },
   webhookManage: { max: 100_000, windowMs: 60_000 },
+  billingCheckout: { max: 10, windowMs: 600000 },
+  billingPortal: { max: 10, windowMs: 600000 },
+  billingPlan: { max: 5, windowMs: 3600000 },
+  billingWebhookIp: { max: 600, windowMs: 60000 },
+  billingLookup: { max: 10, windowMs: 600000 },
   webhookSend: { max: 100_000, windowMs: 60_000 },
 };
 
@@ -239,7 +249,7 @@ export function bindingCookie(res: Response): string {
 /** A fresh, migrated database with the app, Better Auth and a mailer over it. */
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
   const testDb = await createTestDatabase();
-  const paths = fixturePaths();
+  const paths = options.browserAssets ? resolvePaths() : fixturePaths();
   if (options.migrate !== false) await migrate(testDb.url, paths.migrationsFolder);
   const db = createDb(testDb.url, {
     max: options.poolMax ?? 20,
@@ -282,6 +292,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
       events,
       captcha: opts.captcha,
       storage,
+      polar: opts.polar,
       webhooks: opts.webhooks,
     });
     const request = (path: string, init?: RequestInit) =>

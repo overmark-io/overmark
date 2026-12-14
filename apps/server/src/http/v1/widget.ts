@@ -173,7 +173,7 @@ export function widgetRoutes(deps: V1Deps) {
         if (!ok) throw new ApiError("captcha_required", "Solve the captcha to continue.");
       }
       deps.limiter.hit("widgetGuestsProject", p.row.id);
-      const created = await createPublicGuest(deps.db, p.row.id, body.name);
+      const created = await createPublicGuest(deps.db, p.row.id, body.name, deps.config.billing);
       return c.json(guestSession(p, created.guest, created.token, true), 201);
     }
     if ("connectCode" in body) {
@@ -283,7 +283,11 @@ export function widgetRoutes(deps: V1Deps) {
       throw new ApiError("forbidden", "Only guests add an address here.");
     }
     deps.limiter.hit("guestEmailLink", ctx.w.actor.guestId);
-    const code = await guestEmail.createCode(deps.db, ctx.w.actor.guestId);
+    const code = await guestEmail.createCode(
+      deps.db,
+      ctx.w.actor.guestId,
+      deps.config.billing && { id: ctx.project.row.organizationId, context: deps.config.billing },
+    );
     return c.json({ url: `${deps.config.publicUrl}/guest/email?code=${code}` }, 201);
   });
 

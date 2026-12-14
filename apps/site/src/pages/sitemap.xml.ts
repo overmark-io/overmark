@@ -1,7 +1,10 @@
 import type { APIRoute } from "astro";
 import { checked, comparisons } from "../comparisons";
 
+import { legalPages } from "../legal-pages";
+
 const pages = [
+  ...legalPages.map(({ slug }) => `/${slug}`),
   "/",
   "/pricing",
   "/self-host",

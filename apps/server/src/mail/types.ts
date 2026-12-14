@@ -1,7 +1,10 @@
 import type { DbOrTx } from "@overmark/db";
 import type { DigestModel } from "../notifications/digest-model";
 
+import type { TrialPayload } from "./templates/billing";
 export type EmailMessage =
+  | { template: "signup-alert"; payload: { url: string } }
+  | { template: "trial"; payload: TrialPayload }
   | {
       template: "organization-invite";
       payload: {

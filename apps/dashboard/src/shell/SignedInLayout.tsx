@@ -5,6 +5,7 @@ import { Mark } from "#components/mark";
 import { SidebarInset, SidebarProvider, SidebarTrigger, useSidebar } from "#components/ui/sidebar";
 import { useMe } from "../api/queries/me";
 import { AppSidebar, InboxLink, UnreadTitle, UserMenu } from "./app-sidebar";
+import { AccessContext, useOrgAccess } from "./billing-access";
 import { type CurrentOrg, useCurrentOrg } from "./current";
 import { useGoKeys } from "./go-keys";
 import {
@@ -17,6 +18,7 @@ import {
 
 // Both dialogs load lazily: the create-project dialog checks with the server's schemas (no zod in
 // the entry chunk, §2.4), and Radix Dialog is not part of the first paint (restyle design §11).
+const BillingBanner = lazy(() => import("./BillingBanner"));
 const CreateProjectDialog = lazy(() =>
   import("../project/CreateProjectDialog").then((m) => ({ default: m.CreateProjectDialog })),
 );
@@ -95,6 +97,7 @@ export function SignedInLayout({ children }: { children?: ReactNode }) {
 
 function SignedInFrame({ children }: { children?: ReactNode }) {
   const current = useCurrentOrg();
+  const access = useOrgAccess(current?.id);
   const { setOpenMobile, isMobile, state } = useSidebar();
   const [createOrg, setCreateOrg] = useState(false);
   const [createOrgUsed, setCreateOrgUsed] = useState(false);
@@ -139,33 +142,50 @@ function SignedInFrame({ children }: { children?: ReactNode }) {
   );
 
   return (
-    <ShellContext.Provider value={actions}>
-      <UnreadTitle />
-      <AppSidebar current={current} />
-      <div className="flex min-h-svh min-w-0 flex-1 flex-col">
-        {isMobile ? <TopBar current={current} /> : null}
-        <SidebarInset id="content" tabIndex={-1}>
-          {/* ⌘B hid the sidebar: a visible way back (restyle design deviation A). A screen with a
+    <AccessContext.Provider value={access}>
+      <ShellContext.Provider value={actions}>
+        <UnreadTitle />
+        <AppSidebar current={current} />
+        <div className="flex min-h-svh min-w-0 flex-1 flex-col">
+          {isMobile ? <TopBar current={current} /> : null}
+          <SidebarInset id="content" tabIndex={-1}>
+            {/* ⌘B hid the sidebar: a visible way back (restyle design deviation A). A screen with a
               panel bar shows the button in its bar instead (app.css hides this row then). */}
-          {!isMobile && state === "collapsed" ? (
-            <div data-shell-bar="" className="flex h-12 flex-none items-center px-3">
-              <SidebarTrigger aria-label="Show sidebar" />
-            </div>
-          ) : null}
-          <InstanceAdminBar current={current} />
-          {children ?? <Outlet />}
-        </SidebarInset>
-      </div>
-      {createOrgUsed ? (
-        <Suspense fallback={null}>
-          <CreateOrgDialog open={createOrg} onClose={() => setCreateOrg(false)} />
-        </Suspense>
-      ) : null}
-      {createProjectOrg !== null ? (
-        <Suspense fallback={null}>
-          <CreateProjectDialog orgId={createProjectOrg} onClose={() => setCreateProjectOrg(null)} />
-        </Suspense>
-      ) : null}
-    </ShellContext.Provider>
+            {!isMobile && state === "collapsed" ? (
+              <div data-shell-bar="" className="flex h-12 flex-none items-center px-3">
+                <SidebarTrigger aria-label="Show sidebar" />
+              </div>
+            ) : null}
+            <InstanceAdminBar current={current} />
+            {access &&
+              current &&
+              !pathname.startsWith("/admin") &&
+              !pathname.startsWith("/account") && (
+                <Suspense fallback={null}>
+                  <BillingBanner
+                    info={access}
+                    orgId={current.id}
+                    manage={!!(current.member && current.can?.transfer)}
+                  />
+                </Suspense>
+              )}
+            {children ?? <Outlet />}
+          </SidebarInset>
+        </div>
+        {createOrgUsed ? (
+          <Suspense fallback={null}>
+            <CreateOrgDialog open={createOrg} onClose={() => setCreateOrg(false)} />
+          </Suspense>
+        ) : null}
+        {createProjectOrg !== null ? (
+          <Suspense fallback={null}>
+            <CreateProjectDialog
+              orgId={createProjectOrg}
+              onClose={() => setCreateProjectOrg(null)}
+            />
+          </Suspense>
+        ) : null}
+      </ShellContext.Provider>
+    </AccessContext.Provider>
   );
 }

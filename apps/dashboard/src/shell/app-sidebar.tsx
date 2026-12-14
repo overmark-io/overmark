@@ -7,6 +7,7 @@ import {
   Building2,
   ChevronDown,
   ChevronLeft,
+  CreditCard,
   Inbox,
   KeyRound,
   LayoutGrid,
@@ -41,11 +42,12 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "#components/ui/sidebar";
-import { inboxCountsQuery, projectsQuery, useSignedInMe } from "../api/queries/me";
+import { inboxCountsQuery, projectsQuery, useInstance, useSignedInMe } from "../api/queries/me";
 import { orgRoleWord } from "../lib/roles";
 import { applyTheme, readTheme, type Theme } from "../lib/theme";
 import { setUnreadInTitle } from "../lib/title";
 import { signOut } from "../session";
+import { useWriteProps } from "./billing-access";
 import {
   anyOrgSetting,
   type CurrentOrg,
@@ -79,6 +81,7 @@ const ORG_ICONS: Record<OrgSettingsSection, LucideIcon> = {
   agents: Bot,
   branding: Palette,
   audit: ScrollText,
+  billing: CreditCard,
 };
 
 export function OrgSwitcher({
@@ -214,6 +217,7 @@ function NavItem({
 
 function ProjectLinks({ me, current }: { me: MeResponse; current: CurrentOrg | null }) {
   const uid = me.user?.id ?? "";
+  const write = useWriteProps();
   const { openCreateProject } = useShell();
   const inOrg = useQuery({
     ...projectsQuery(uid, current?.id ?? ""),
@@ -248,7 +252,7 @@ function ProjectLinks({ me, current }: { me: MeResponse; current: CurrentOrg | n
             <h2>Projects</h2>
           </SidebarGroupLabel>
           {canCreate ? (
-            <SidebarGroupAction aria-label="New project" onClick={openCreateProject}>
+            <SidebarGroupAction {...write} aria-label="New project" onClick={openCreateProject}>
               <Plus {...icon} />
             </SidebarGroupAction>
           ) : null}
@@ -470,13 +474,14 @@ function SettingsNav({ current, pathname }: { current: CurrentOrg | null; pathna
   const me = useSignedInMe();
   const can = current?.can ?? null;
   const orgBase = current ? `/o/${current.id}/settings` : null;
+  const billing = useInstance().data?.billing && current?.member;
   const orgSections = can
     ? (
         Object.entries(ORG_SETTINGS) as [
           OrgSettingsSection,
           (typeof ORG_SETTINGS)[OrgSettingsSection],
         ][]
-      ).filter(([, s]) => can[s.cap])
+      ).filter(([key, s]) => can[s.cap] && (key !== "billing" || billing))
     : [];
   const orgSection =
     orgBase && pathname.startsWith(orgBase)

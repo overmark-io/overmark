@@ -113,6 +113,7 @@ describe.skipIf(!reachable)("audit log", () => {
 
   it("includes instance-admin actions in the organization's log", async () => {
     const staff: Caller = {
+      billing: false,
       type: "user",
       id: "staff",
       label: "staff@x.test",

@@ -1,6 +1,7 @@
 import { schema } from "@overmark/db";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { billingEnv } from "../test/cloud";
 import { TEST_ORIGIN, TEST_RATE_LIMITS } from "../test/harness";
 import { createNotifyWorld, endlessBody, type NotifyWorld } from "../test/notify";
 import { createWorld, publicKeyOf, seedComments, widgetCall } from "../test/world";
@@ -73,7 +74,7 @@ describe.skipIf(!reachable)("guest email (N11)", () => {
     expect(await second.text()).toContain("This link doesn&#39;t work");
   });
 
-  it("the confirmation email arrives; GET doesn't confirm, POST does; the address stays out of APIs", async () => {
+  it("the confirmation email arrives; GET doesn't confirm, POST does; only the owner export exposes the address", async () => {
     const c = await code();
     await w.t.request("/guest/email", form({ code: c, email: "gina@x.test" }));
     const [mail] = await w.flush();
@@ -109,7 +110,13 @@ describe.skipIf(!reachable)("guest email (N11)", () => {
     expect(after?.notify).toBe(true);
     // Used once.
     expect((await w.t.request("/guest/email/confirm", form({ token }))).status).toBe(400);
-    // Never in an API response.
+    const response = await w.call(w.users.owner, "GET", `/organizations/${w.O1}/export`);
+    expect(await response.json()).toMatchObject({
+      guests: expect.arrayContaining([
+        expect.objectContaining({ id: w.guests.p1.id, email: "gina@x.test" }),
+      ]),
+    });
+    // Never in ordinary API responses.
     for (const res of [
       await w.call(w.users.owner, "GET", `/projects/${w.P1}/members`),
       await widgetCall(w, pk, "https://shop.test", w.guests.p1.token, "POST", "/session", {}),
@@ -119,6 +126,36 @@ describe.skipIf(!reachable)("guest email (N11)", () => {
     }
   });
 
+  it("both form POSTs render an HTML read-only error without consuming a code or confirming", async () => {
+    const c = await code();
+    const email = "readonly@x.test";
+    expect((await w.t.request("/guest/email", form({ code: await code(), email }))).status).toBe(
+      200,
+    );
+    const [mail] = await w.flush();
+    const token = /token=(ome_[A-Za-z0-9_-]+)/.exec(mail?.text ?? "")?.[1];
+    if (!token) throw new Error("missing confirmation");
+    await w.t.db
+      .insert(schema.organizationBilling)
+      .values({ organizationId: w.O1, status: "ended", endedAt: new Date() });
+    const t = w.t.rebuild({ env: billingEnv });
+    for (const res of [
+      await t.request("/guest/email", form({ code: c, email })),
+      await t.request("/guest/email/confirm", form({ token })),
+    ]) {
+      expect(res.status).toBe(402);
+      expect(res.headers.get("content-type")).toMatch(/^text\/html/);
+      expect(await res.text()).toContain(
+        "This organization is read-only. Check billing with its owner.",
+      );
+    }
+    expect(await w.flush()).toEqual([]);
+    expect((await t.request(`/guest/email?code=${c}`)).status).toBe(200);
+    expect((await t.request(`/guest/email/confirm?token=${token}`)).status).toBe(200);
+    await w.t.db
+      .delete(schema.organizationBilling)
+      .where(eq(schema.organizationBilling.organizationId, w.O1));
+  });
   it("refuses foreign origins, bad addresses, expired codes and revoked guests", async () => {
     const c = await code();
     expect(

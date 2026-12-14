@@ -1,11 +1,11 @@
 ---
-import { plans } from "../site";
+import { cloud, plans} from "../site";
 ---
 <div class="ledger">
   <div class="mono"><span>Pricing · USD</span><span>Unlimited members</span></div>
   <div id="self" data-pick><b>Self-hosted</b><span>Your infrastructure</span><strong>Free</strong></div>
   {plans.map(plan=><div id={plan.id} data-pick>
-    <b>{plan.name}<small>Not available yet</small></b><span>{plan.projects} projects · {plan.storageGB} GB</span>
+    <b>{plan.name}<small>{cloud.live?<a class="trial-link" aria-label={`Start a ${cloud.trialDays}-day trial of ${plan.name}`} href={`${cloud.app}/sign-up?plan=${plan.id}`}>Start a {cloud.trialDays}-day trial</a>:"Not available yet"}</small></b><span>{plan.projects} projects · {plan.storageGB} GB</span>
     <strong>${plan.monthly}<small>/mo</small><small>or ${plan.annual}/yr</small></strong>
   </div>)}
   <small>Prices are per organization. Both plans include unlimited members, threads and API keys. Storage limits apply to screenshots.</small>

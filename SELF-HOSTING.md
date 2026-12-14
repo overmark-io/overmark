@@ -73,8 +73,9 @@ and compose works out the first and third for you:
 | `LOG_LEVEL`             | no             | `fatal`, `error`, `warn`, `info` (default), `debug`, `trace` or `silent`.                                                                           |
 | `INSTANCE_ADMIN_EMAIL`  | no             | Only this address can sign up first and become the instance admin; without SMTP that alone is no protection (see above). From `ADMIN_EMAIL`.        |
 | `TRUSTED_PROXY_HOPS`    | no             | Reverse proxies in front of Overmark that append to `X-Forwarded-For`. Default `1` (Caddy, Coolify). Set `0` if the server is exposed directly.     |
-| `OVERMARK_CLOUD`        | no             | `true` for the hosted cloud: open sign-up by default, `INSTANCE_ADMIN_EMAIL` required. Default `false`.                                             |
+| `OVERMARK_CLOUD`        | no             | `true` for the hosted cloud: open sign-up by default, `INSTANCE_ADMIN_EMAIL`, SMTP and admin 2FA required. Default `false`.                         |
 | `OVERMARK_BILLING`      | no             | `true` turns on plan limits; only with `OVERMARK_CLOUD=true`. Default `false`.                                                                      |
+| `POLAR_*`               | no             | Reserved for the hosted service; refused unless hosted billing is enabled.                                                                          |
 | `SMTP_HOST`             | no             | SMTP server for invitations, verification, password reset and magic links. Unset: email is off (see below).                                         |
 | `SMTP_PORT`             | no             | Default `587` (STARTTLS). Use `465` for TLS from the start.                                                                                         |
 | `SMTP_SECURE`           | no             | `true` for TLS from the first byte. Default `true` on port 465, else `false`.                                                                       |

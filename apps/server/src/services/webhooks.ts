@@ -17,6 +17,7 @@ import type {
 } from "@overmark/shared/types";
 import { and, count, desc, eq, getTableColumns, inArray, type SQL, sql } from "drizzle-orm";
 import { recheck } from "../permissions/recheck";
+import { assertWritable } from "../plans";
 import { serializePayload, testPayload } from "../webhooks/payload";
 import { decryptSecret, encryptSecret, generateSecret, secretStart } from "../webhooks/secrets";
 import {
@@ -154,14 +155,14 @@ export async function validateUrl(
 }
 
 /** Locks the project row and re-checks `project.webhooks` on it (review N2). */
-async function lockProject(tx: Tx, by: Caller, target: Target) {
+async function lockProject(tx: Tx, by: Caller, target: Target, operation?: "delete" | "read") {
   const [row] = await tx
     .select()
     .from(project)
     .where(and(eq(project.id, target.projectId), eq(project.organizationId, target.organizationId)))
     .for("update");
   if (!row) throw new ApiError("not_found", "No such project.");
-  await recheck(tx, by, "project.webhooks", projectResource(row));
+  await recheck(tx, by, "project.webhooks", projectResource(row), { operation });
   return row;
 }
 
@@ -200,6 +201,8 @@ export async function create(
   input: CreateWebhookBody,
   options: { instanceAdmin: boolean },
 ): Promise<WebhookWithSecret> {
+  if (by.billing)
+    await assertWritable(deps.db, target.organizationId, "project.webhooks", by.billing);
   const url = await validateUrl(deps, input.url, options);
   const secret = generateSecret();
   const id = newId();
@@ -251,6 +254,8 @@ export async function update(
   input: UpdateWebhookBody,
   options: { instanceAdmin: boolean },
 ): Promise<WebhookEndpoint> {
+  if (by.billing && input.url !== undefined)
+    await assertWritable(deps.db, target.organizationId, "project.webhooks", by.billing);
   const url = input.url === undefined ? undefined : await validateUrl(deps, input.url, options);
   return deps.db.transaction(async (tx) => {
     await lockProject(tx, by, target);
@@ -329,7 +334,7 @@ export async function remove(
   webhookId: string,
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    await lockProject(tx, by, target);
+    await lockProject(tx, by, target, "delete");
     const [row] = await tx
       .delete(webhookEndpoint)
       .where(
@@ -356,7 +361,7 @@ export async function revealSecret(
   webhookId: string,
 ): Promise<string> {
   return deps.db.transaction(async (tx) => {
-    await lockProject(tx, by, target);
+    await lockProject(tx, by, target, "read");
     const row = await endpointIn(tx, target, webhookId);
     let secret: string;
     try {

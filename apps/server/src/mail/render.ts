@@ -1,7 +1,8 @@
 import { render } from "@react-email/render";
 import { createElement, type ReactElement } from "react";
 import type { Branding } from "../services/branding";
-import { MagicLink, ResetPassword, VerifyEmail } from "./templates/account";
+import { MagicLink, ResetPassword, SignupAlert, VerifyEmail } from "./templates/account";
+import { TrialNotice, trialSubject } from "./templates/billing";
 import { GuestEmailConfirm } from "./templates/guest-email";
 import { OrganizationInvite, ProjectInvite } from "./templates/invite";
 import { MailOrigin } from "./templates/layout";
@@ -16,6 +17,8 @@ export interface RenderedEmail {
 
 /** Templates a queued row may name; `notification` rows are built by `prepare` instead. */
 export const TEMPLATES = [
+  "signup-alert",
+  "trial",
   "organization-invite",
   "project-invite",
   "verify-email",
@@ -44,6 +47,16 @@ function build(message: EmailMessage, branding: Branding): { subject: string; el
         el: createElement(ProjectInvite, { branding, ...p }),
       };
     }
+    case "signup-alert":
+      return {
+        subject: "Cloud sign-up limit reached",
+        el: createElement(SignupAlert, { branding, ...message.payload }),
+      };
+    case "trial":
+      return {
+        subject: trialSubject(message.payload),
+        el: createElement(TrialNotice, { branding, ...message.payload }),
+      };
     case "verify-email":
       return {
         subject: "Confirm your email address",

@@ -5,7 +5,7 @@ import Layout from "../components/Layout.astro";
 import Ledger from "../components/Ledger.astro";
 import Review from "../components/Review.astro";
 import { agentReply } from "../demo/sample";
-import { docs, guide, repo, version, widget } from "../site";
+import {cloud, docs, guide, repo, version, widget } from "../site";
 
 const faq = [
   [
@@ -109,7 +109,7 @@ const questions = {
         <a href="/self-host" class="primary">Read the install guide <Arrow /></a>
         <a class="link" href={`${repo}/releases/tag/v${version}`}>Release v{version} <Arrow /></a>
       </div>
-      <div><Ledger /><a class="link" href="/pricing">See pricing details <Arrow /></a></div>
+      <div>{cloud.live&&<p>Try Overmark Cloud for {cloud.trialDays} days. No card required.</p>}<Ledger /><a class="link" href="/pricing">See pricing details <Arrow /></a></div>
     </div>
   </section>
 </Layout>

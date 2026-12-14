@@ -29,7 +29,8 @@ export const meQuery = queryOptions({
     try {
       return await api<MeResponse>("GET", "/me", { signal, quiet401: true });
     } catch (error) {
-      if (isFailure(error) && error.status === 401) return null;
+      if (isFailure(error) && (error.status === 401 || error.code === "two_factor_required"))
+        return null;
       throw error;
     }
   },

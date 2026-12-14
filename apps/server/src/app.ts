@@ -11,6 +11,8 @@ import { type Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import pkg from "../package.json" with { type: "json" };
 import type { Auth } from "./auth/auth";
+import { createPolar, type Polar } from "./billing/polar";
+import { webhook } from "./billing/webhook";
 import type { Config } from "./config";
 import { createEvents, type Events } from "./events";
 import {
@@ -44,6 +46,7 @@ import type { Resolver } from "./webhooks/ssrf";
 import { createWebhookWorker, type WebhookWorker } from "./webhooks/worker";
 
 export interface AppDeps {
+  polar?: Polar;
   db: Db;
   auth: Auth;
   config: Config;
@@ -291,7 +294,8 @@ export function createApp(deps: AppDeps) {
 
   // The emailed links (review N4): GET shows a page, only its POST acts. Registered before the
   // general Better Auth route, so a bare GET never reaches Better Auth's state-changing GET.
-  const authGate = createAuthGate({ emailEnabled: mailer.enabled });
+  const limiter = createLimiter(deps.rateLimits ?? DEFAULT_RATE_LIMITS);
+  const authGate = createAuthGate({ emailEnabled: mailer.enabled, cloud: config.cloud });
   const linkDeps = {
     auth,
     config,
@@ -307,13 +311,16 @@ export function createApp(deps: AppDeps) {
     `${AUTH_BASE_PATH}/*`,
     authGate,
     createAuthHandler(auth, {
+      mailer,
+      limiter,
+      logger,
+      db,
       trustedProxyHops: config.trustedProxyHops,
       emailEnabled: mailer.enabled,
       config,
     }),
   );
 
-  const limiter = createLimiter(deps.rateLimits ?? DEFAULT_RATE_LIMITS);
   const events = deps.events ?? createEvents();
   // Notification emails (notifications design §0): only with a mailer that really sends, so with
   // email off nothing is ever queued and turning it on later mails nothing old. Once per
@@ -337,7 +344,10 @@ export function createApp(deps: AppDeps) {
       webhookListener({ publicUrl: config.publicUrl, logger, poke: () => target.worker.poke() }),
     );
   }
+  const polar =
+    config.billing && config.polar ? (deps.polar ?? createPolar(config.polar)) : undefined;
   const v1Deps = {
+    polar,
     db,
     auth,
     config,
@@ -351,6 +361,7 @@ export function createApp(deps: AppDeps) {
     storage,
     webhooks: { worker, resolve: deps.webhooks?.resolve },
   };
+  if (polar) app.route("/api/billing/polar", webhook(v1Deps, polar));
   app.route("/api/v1", v1Routes(v1Deps));
 
   // The MCP server (MCP design §1.2): API keys only, the same services as /api/v1.

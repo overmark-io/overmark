@@ -252,7 +252,10 @@ describe.skipIf(!reachable)("comments: removal and concurrency", () => {
       const t = await loadThread(w.t.db, ra.actor, id);
       const decision = manageDecision(ra.actor, t.project.row, t.comment);
       if (!decision.allowed) throw new Error("not allowed before the change");
-      return { caller: callerFor(ra, decision), ids: { projectId: w.P1, commentId: id } };
+      return {
+        caller: callerFor(ra, decision, w.t.config.billing),
+        ids: { projectId: w.P1, commentId: id },
+      };
     };
 
     it("removal from the project: update, delete, reply, reply edit and create all 404", async () => {
@@ -351,7 +354,7 @@ describe.skipIf(!reachable)("comments: removal and concurrency", () => {
       const t = await loadThread(w.t.db, ra.actor, id);
       const decision = manageDecision(ra.actor, t.project.row, t.comment);
       if (!decision.allowed) throw new Error("guest should manage own");
-      const caller = callerFor(ra, decision);
+      const caller = callerFor(ra, decision, w.t.config.billing);
       await projectMembers.revokeGuest(
         serviceDeps(w.t),
         userCaller(w.users.owner.userId),

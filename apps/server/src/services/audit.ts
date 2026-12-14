@@ -2,12 +2,14 @@ import { type DbOrTx, newId, schema } from "@overmark/db";
 import type { Via } from "@overmark/shared";
 import type { AuditEntry } from "@overmark/shared/types";
 import { and, desc, eq, getTableColumns, isNull, or, type SQL } from "drizzle-orm";
+import type { Config } from "../config";
 import { afterCursor, encodeCursor, exactTimestamp } from "./cursor";
 
 const { auditLog } = schema;
 
 /** Who performs a mutating service call. Built by the route from the actor and the decision. */
 export interface Caller {
+  billing: Config["billing"];
   type: "user" | "api_key" | "guest" | "system";
   id: string | null;
   /** Email, key name or guest name at the time; kept in the audit log as written. */
@@ -17,6 +19,7 @@ export interface Caller {
 }
 
 export const SYSTEM_CALLER: Caller = {
+  billing: false,
   type: "system",
   id: null,
   label: "system",

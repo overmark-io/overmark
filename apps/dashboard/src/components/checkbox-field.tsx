@@ -27,7 +27,7 @@ export function CheckboxField({
       >
         <Checkbox
           id={boxId}
-          aria-labelledby={`${boxId}-l`}
+          aria-label={label}
           aria-describedby={descriptionId}
           className="mt-0.5"
           {...props}

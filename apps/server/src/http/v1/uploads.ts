@@ -136,7 +136,7 @@ export async function upload(
   const projectId = ctx.project.row.id;
   const created = await createUpload(
     deps,
-    callerFor(ctx.w, decision),
+    callerFor(ctx.w, decision, deps.config.billing),
     { organizationId: ctx.project.row.organizationId, projectId },
     image,
     isPublic
@@ -187,7 +187,7 @@ export async function serve(
   if (decision.via === "instance" && ctx.w.actor.type === "user") {
     await deps.instanceAccess.note(
       deps.db,
-      callerFor(ctx.w, decision),
+      callerFor(ctx.w, decision, deps.config.billing),
       thread.project.row.organizationId,
       "comment.read",
     );

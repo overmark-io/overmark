@@ -1,0 +1,14 @@
+---
+import Layout from "../components/Layout.astro";
+import { legalPages } from "../legal-pages";
+export function getStaticPaths() {
+  return legalPages.map(({slug, title, document}) => ({params: {legal:slug}, props:{title,Content:document.Content}}));
+}
+const {title,Content} = Astro.props;
+---
+<Layout title={`${title} · Overmark Cloud`} description={`Overmark Cloud ${title.toLowerCase()}.`}>
+  <article class="wrap legal prose">
+    <p class="mono">Overmark Cloud</p>
+    <Content />
+  </article>
+</Layout>

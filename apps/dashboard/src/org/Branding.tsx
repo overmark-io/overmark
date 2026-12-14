@@ -21,6 +21,7 @@ import { useSignedInMe } from "../api/queries/me";
 import { brandingQuery } from "../api/queries/settings";
 import { refreshAccessOn } from "../lib/access";
 import { buttonTextColor, safeColor } from "../lib/contrast";
+import { useWriteProps } from "../shell/billing-access";
 import type { CurrentOrg } from "../shell/current";
 import { LOGO_HINT, LogoField, logoSrc } from "./LogoField";
 
@@ -104,6 +105,7 @@ function BrandingForm({
   aside?: React.ReactNode;
   data: BrandingResponse;
 }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -197,7 +199,12 @@ function BrandingForm({
                     "Empty uses the default, “Overmark”. Emails come from this name."
                   )
                 ) : (
-                  <Button variant="link" className="text-meta" onClick={() => setBrandName("")}>
+                  <Button
+                    {...writeProps}
+                    variant="link"
+                    className="text-meta"
+                    onClick={() => setBrandName("")}
+                  >
                     {project ? "Use organization’s" : "Use default"}
                   </Button>
                 )
@@ -205,6 +212,7 @@ function BrandingForm({
             >
               {({ id, describedBy }) => (
                 <Input
+                  {...writeProps}
                   id={id}
                   aria-describedby={describedBy}
                   aria-invalid={errors.brandName ? true : undefined}
@@ -227,7 +235,12 @@ function BrandingForm({
                     "Empty uses the default ink colour."
                   )
                 ) : (
-                  <Button variant="link" className="text-meta" onClick={() => setColor("")}>
+                  <Button
+                    {...writeProps}
+                    variant="link"
+                    className="text-meta"
+                    onClick={() => setColor("")}
+                  >
                     {project ? "Use organization’s" : "Use default"}
                   </Button>
                 )
@@ -248,6 +261,7 @@ function BrandingForm({
                     />
                   </InputGroupAddon>
                   <InputGroupInput
+                    {...writeProps}
                     id={id}
                     className="pl-2 font-mono"
                     value={color}

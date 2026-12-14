@@ -140,7 +140,7 @@ describe("API client", () => {
       "That couldn’t be saved. Check the text and try again.",
     );
     expect(messageFor(f("conflict"), "reply")).toBe("This thread is full (200 replies).");
-    expect(messageFor(f("plan_limit_reached"))).toBe("This project has reached its comment limit.");
+    expect(messageFor(f("plan_limit_reached"))).toBe("This project is not taking new comments.");
     expect(messageFor(f("payload_too_large"))).toBe("That’s too long to send.");
     for (const code of ["busy", "internal", "network"])
       expect(messageFor(f(code))).toBe("Couldn’t reach Overmark. Try again.");

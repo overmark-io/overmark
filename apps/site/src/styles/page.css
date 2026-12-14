@@ -156,7 +156,7 @@ footer {
 }
 footer .wrap {
   display: grid;
-  grid-template-columns: 3fr 2fr 2fr 1fr;
+  grid-template-columns: 3fr 2fr 2fr 1.5fr 1.5fr;
   gap: 24px 0;
   padding-block: 54px;
 }
@@ -603,7 +603,7 @@ kbd {
   }
   footer .wrap {
     display: grid;
-    grid-template-columns: 3fr 2fr 2fr 1fr;
+    grid-template-columns: 3fr 2fr 2fr 1.5fr 1.5fr;
     gap: 24px 0;
     padding-block: 54px;
   }
@@ -716,7 +716,8 @@ kbd {
   footer .wrap > div {
     grid-column: 1 / -1;
   }
-  footer nav:last-of-type {
+  footer nav:last-of-type,
+  footer nav[aria-label="Source"] {
     grid-column: 1 / -1;
     flex-direction: row;
     gap: 16px;
@@ -933,4 +934,52 @@ tr > :last-child {
   .primary:focus-visible {
     transition: none;
   }
+}
+
+.ledger .trial-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal {
+  max-width: 72ch;
+  min-height: 60vh;
+  padding-block: clamp(48px, 8vw, 128px);
+  overflow-wrap: anywhere;
+  font-size: var(--body);
+  line-height: 1.52;
+}
+.legal h1 {
+  font-size: clamp(40px, 6vw, 76px);
+  line-height: 1.06;
+  margin: 24px 0 40px;
+  text-wrap: balance;
+}
+.legal h2 {
+  margin-top: 2em;
+  text-wrap: balance;
+}
+.legal :is(ul, ol, table) {
+  margin-block: 1em;
+}
+.legal :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.legal a {
+  text-decoration: underline;
+}
+.legal table {
+  display: block;
+  max-width: 100%;
+  overflow: auto;
+  border-collapse: collapse;
+}
+.legal :is(td, th) {
+  text-align: left;
+  vertical-align: top;
+  min-width: 8em;
+  padding: 12px;
+  border-bottom: 1px solid var(--ink);
 }

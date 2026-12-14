@@ -23,6 +23,7 @@ import { cn } from "#lib/utils";
 import { messageFor } from "../../api/messages";
 import { useSignedInMe } from "../../api/queries/me";
 import { type DeliveryFilter, deliveriesQuery, deliveryQuery } from "../../api/queries/webhooks";
+import { useWriteProps } from "../../shell/billing-access";
 import { deliveryWord } from "./format";
 import { useWebhookActions } from "./use-webhooks";
 
@@ -259,6 +260,7 @@ function DeliveryDetail({
   webhookId: string;
   endpointEnabled: boolean;
 }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const query = useQuery(deliveryQuery(me.user.id, projectId, webhookId, d.id));
   const actions = useWebhookActions(projectId);
@@ -328,6 +330,7 @@ function DeliveryDetail({
             pending={pending}
             pendingLabel="Queuing…"
             disabled={!endpointEnabled}
+            {...writeProps}
           >
             Redeliver
           </Button>

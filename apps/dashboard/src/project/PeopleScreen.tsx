@@ -48,6 +48,7 @@ import { DEFAULT_PROJECT_INVITE_ROLE, projectRoleWord, ROLE_WORDS } from "../lib
 import { composeSiteLink, defaultPage, tokenOfInviteLink } from "../lib/site-link";
 import { shortDate } from "../lib/time";
 import { firstLoad, InviteDialog, InvitesTable } from "../org/invites";
+import { useWriteProps } from "../shell/billing-access";
 import { useCurrentOrg } from "../shell/current";
 import { useProject } from "./project-context";
 
@@ -58,6 +59,7 @@ import { useProject } from "./project-context";
 // tables' shape, so nothing moves when the data arrives (code S7).
 
 export function PeopleScreen() {
+  const writeProps = useWriteProps();
   const { data } = useProject();
   const current = useCurrentOrg();
   const [inviting, setInviting] = useState(false);
@@ -71,11 +73,13 @@ export function PeopleScreen() {
         titleHidden
         actions={
           <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <Button variant="secondary" onClick={() => setSiteLink(true)}>
+            <Button {...writeProps} variant="secondary" onClick={() => setSiteLink(true)}>
               Site link for guests
             </Button>
             {data.can.grantRoles.length > 0 ? (
-              <Button onClick={() => setInviting(true)}>Invite</Button>
+              <Button {...writeProps} onClick={() => setInviting(true)}>
+                Invite
+              </Button>
             ) : null}
           </div>
         }
@@ -111,6 +115,7 @@ function MembersAndGuests({
   /** The organization whose Members screen the reader may open (the "owner and admins" line). */
   orgMembersLink: string | null;
 }) {
+  const writeProps = useWriteProps();
   const { data } = useProject();
   const me = useSignedInMe();
   const queryClient = useQueryClient();
@@ -337,6 +342,7 @@ function MembersAndGuests({
                           aria-label={`Role of ${m.name}`}
                           value={m.role}
                           disabled={changing === m.userId}
+                          {...writeProps}
                           onChange={(e) => void changeRole(m, e.target.value as ProjectRole)}
                         >
                           {/* The current role always shows, even if it could not be granted. */}

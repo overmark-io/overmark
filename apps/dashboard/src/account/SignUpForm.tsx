@@ -4,6 +4,7 @@ import { TextField } from "#components/text-field";
 import * as authApi from "../api/auth";
 import { isFailure } from "../api/client";
 import { AUTH_MESSAGES, messageFor } from "../api/messages";
+import { useInstance } from "../api/queries/me";
 import { cooldownText, useCooldown } from "../lib/cooldown";
 import { useForm } from "../lib/form";
 import { signUpSchema } from "./schemas";
@@ -26,6 +27,7 @@ export function SignUpForm({
   /** The text for 403 `SIGNUP_CLOSED` on this screen. */
   closedText?: string;
 }) {
+  const legal = useInstance().data?.legal;
   const cooldown = useCooldown();
   const form = useForm({
     schema: signUpSchema,
@@ -112,6 +114,28 @@ export function SignUpForm({
       >
         {button}
       </Button>
+      {legal && (
+        <p className="text-meta text-muted-foreground">
+          {legal.terms && (
+            <>
+              By creating an account you agree to the{" "}
+              <a className="underline" href={legal.terms} target="_blank" rel="noreferrer">
+                terms of service
+              </a>
+              .{" "}
+            </>
+          )}
+          {legal.privacy && (
+            <>
+              Read the{" "}
+              <a className="underline" href={legal.privacy} target="_blank" rel="noreferrer">
+                privacy policy
+              </a>
+              .
+            </>
+          )}
+        </p>
+      )}
     </form>
   );
 }

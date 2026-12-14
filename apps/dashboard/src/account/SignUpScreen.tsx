@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Button } from "#components/button";
+import { rememberPlan } from "#lib/plan-hint";
 import { useInstance } from "../api/queries/me";
 import { signedIn } from "../session";
 import { AccountLayout } from "./AccountLayout";
@@ -14,6 +15,10 @@ import { SignUpForm } from "./SignUpForm";
 
 export function SignUpScreen() {
   const instance = useInstance().data;
+  useEffect(() => {
+    if (!instance?.billing) return;
+    rememberPlan(new URLSearchParams(location.search).get("plan"));
+  }, [instance?.billing]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const invite = useSyncExternalStore(subscribePendingInvite, pendingInvite);
@@ -30,7 +35,13 @@ export function SignUpScreen() {
         </p>
       }
     >
-      {allowed ? <Lead>An account on this Overmark server.</Lead> : null}
+      {allowed ? (
+        <Lead>
+          {instance?.billing
+            ? "Your first organization gets a 7-day trial. No card required."
+            : "An account on this Overmark server."}
+        </Lead>
+      ) : null}
       {allowed ? (
         <SignUpForm
           button="Create account"

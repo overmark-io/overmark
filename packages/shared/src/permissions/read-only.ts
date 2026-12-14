@@ -1,0 +1,37 @@
+import type { Action } from "./matrix";
+
+// For mixed permissions (e.g. API key management), this classifies the write.
+// Reading and deleting are always allowed; role checks still apply to both.
+export const READ_ONLY: Record<Action, "blocked" | "allowed"> = {
+  "instance.settings.read": "allowed",
+  "instance.settings.update": "allowed",
+  "instance.transfer": "allowed",
+  "instance.org.list": "allowed",
+  "instance.audit.read": "allowed",
+  "org.create": "allowed",
+  "org.read": "allowed",
+  "org.update": "blocked",
+  "org.delete": "allowed",
+  "org.transfer": "allowed",
+  "org.billing": "allowed",
+  "org.branding": "blocked",
+  "org.member.read": "allowed",
+  "org.member.manage": "blocked",
+  "org.apikey.manage": "blocked",
+  "org.audit.read": "allowed",
+  "project.create": "blocked",
+  "project.read": "allowed",
+  "project.people.read": "allowed",
+  "project.settings": "blocked",
+  "project.share": "blocked",
+  "project.delete": "allowed",
+  "project.webhooks": "blocked",
+  "project.integrations": "blocked",
+  "comment.create": "blocked",
+  "comment.follow": "blocked",
+  "comment.read": "allowed",
+  "comment.read.all": "allowed",
+  "comment.manage.own": "blocked",
+  "comment.moderate": "blocked",
+  "attachment.create": "blocked",
+};

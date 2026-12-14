@@ -147,7 +147,7 @@ export const projectGuest = pgTable(
     selfRegistered: boolean("self_registered").notNull().default(false),
     /**
      * A confirmed address for notification emails (notifications design §4.2), set only by the
-     * double opt-in of `/guest/email`. Never shown to staff or in any API response.
+     * double opt-in of `/guest/email`. Included only in the organization owner’s export.
      */
     email: text("email"),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
@@ -881,4 +881,89 @@ export const webhookDelivery = pgTable(
     check("webhook_delivery_attempts", sql`${t.attempts} >= 0`),
     check("webhook_delivery_last_error", maxLength(t.lastError, 500)),
   ],
+);
+
+const billingDate = (name: string) => timestamp(name, { withTimezone: true });
+const paidPlan = (name: string) => text(name, { enum: ["studio", "agency"] });
+export const organizationBilling = pgTable(
+  "organization_billing",
+  {
+    organizationId: text("organization_id")
+      .primaryKey()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    status: text("status", { enum: ["trialing", "active", "past_due", "ended"] }).notNull(),
+    plan: paidPlan("plan"),
+    interval: text("interval", { enum: ["month", "year"] }),
+    trialEndsAt: billingDate("trial_ends_at"),
+    currentPeriodEnd: billingDate("current_period_end"),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    pastDueAt: billingDate("past_due_at"),
+    endedAt: billingDate("ended_at"),
+    billingUserId: text("billing_user_id").references(() => user.id, { onDelete: "set null" }),
+    polarSubscriptionId: text("polar_subscription_id").unique(),
+    // Polar revisions can differ by less than a millisecond. Keep all six digits.
+    polarModifiedAt: timestamp("polar_modified_at", { withTimezone: true, mode: "string" }),
+    overridePlan: paidPlan("override_plan"),
+    overrideUntil: billingDate("override_until"),
+    overrideNote: text("override_note"),
+    suspendedAt: billingDate("suspended_at"),
+    updatedAt: billingDate("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("billing_status", sql`${t.status} in ('trialing','active','past_due','ended')`),
+    check("billing_plan", sql`${t.plan} in ('studio','agency')`),
+    check("billing_override", sql`${t.overridePlan} in ('studio','agency')`),
+    check("billing_interval", sql`${t.interval} in ('month','year')`),
+  ],
+);
+
+// Deliberately survives deletion of either the account or the organization.
+export const billingTrial = pgTable("billing_trial", {
+  emailHash: text("email_hash").primaryKey(),
+  userId: text("user_id").notNull(),
+  organizationId: text("organization_id").notNull(),
+  createdAt: createdAt(),
+});
+export const billingEvent = pgTable(
+  "billing_event",
+  {
+    webhookId: text("webhook_id").primaryKey(),
+    type: text("type").notNull(),
+    polarSubscriptionId: text("polar_subscription_id"),
+    organizationId: text("organization_id"),
+    outcome: text("outcome", { enum: ["applied", "stale", "ignored", "conflict"] }).notNull(),
+    receivedAt: billingDate("received_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("billing_event_received").on(t.receivedAt),
+    check("billing_event_outcome", sql`${t.outcome} in ('applied','stale','ignored','conflict')`),
+  ],
+);
+export const billingNotice = pgTable(
+  "billing_notice",
+  {
+    organizationId: text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    periodKey: text("period_key").notNull(),
+    sentAt: billingDate("sent_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.organizationId, t.kind, t.periodKey] })],
+);
+
+// A checkout is not proof of payment. Record what the buyer requested, never the hosted URL.
+export const checkoutConsent = pgTable(
+  "checkout_consent",
+  {
+    checkoutId: text("checkout_id").primaryKey(),
+    // Evidence survives account and organization deletion; the retention job expires it.
+    organizationId: text("organization_id").notNull(),
+    userId: text("user_id").notNull(),
+    plan: paidPlan("plan").notNull(),
+    interval: text("interval", { enum: ["month", "year"] }).notNull(),
+    wording: text("wording").notNull(),
+    consentedAt: billingDate("consented_at").notNull(),
+  },
+  (t) => [index("checkout_consent_date").on(t.consentedAt)],
 );

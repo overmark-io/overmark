@@ -5,6 +5,7 @@ import { inkHex } from "@overmark/shared/tokens";
 import type { BrandingLogo } from "@overmark/shared/types";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { recheck } from "../permissions/recheck";
+import { assertWritable } from "../plans";
 import { sanitizeImage } from "../storage/image-sanitize";
 import { logoKey } from "../storage/keys";
 import type { Storage } from "../storage/types";
@@ -195,6 +196,7 @@ async function lockForWrite(
   tx: DbOrTx,
   by: Caller,
   target: BrandingTarget,
+  operation?: "delete",
 ): Promise<Row | undefined> {
   const projectId = target.projectId ?? null;
   await tx.execute(
@@ -209,10 +211,16 @@ async function lockForWrite(
         : and(eq(branding.organizationId, target.organizationId), isNull(branding.projectId)),
     )
     .for("update");
-  await recheck(tx, by, "org.branding", {
-    type: "organization",
-    organizationId: target.organizationId,
-  });
+  await recheck(
+    tx,
+    by,
+    "org.branding",
+    {
+      type: "organization",
+      organizationId: target.organizationId,
+    },
+    { operation },
+  );
   await assertProjectInOrganization(tx, target);
   const { org, proj } = await loadRows(tx, target.organizationId, projectId);
   return projectId ? proj : org;
@@ -352,6 +360,7 @@ export async function putLogo(
   target: BrandingTarget,
   logo: PreparedLogo,
 ): Promise<BrandingView> {
+  if (by.billing) await assertWritable(deps.db, target.organizationId, "org.branding", by.billing);
   assertLogoStorage(deps.storage);
   const logoId = newId();
   const key = logoKey(target.organizationId, logoId, logo.type);
@@ -392,7 +401,7 @@ export async function removeLogo(
   publicUrl: string,
 ): Promise<BrandingView> {
   return db.transaction(async (tx) => {
-    const before = await lockForWrite(tx, by, target);
+    const before = await lockForWrite(tx, by, target, "delete");
     if (before?.logoId) {
       await tx
         .update(branding)

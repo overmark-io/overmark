@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
+import { checkLegalSource } from "../src/legal-source.ts";
+
+for (const file of globSync("src/legal/*.md")) checkLegalSource(file, readFileSync(file, "utf8"));
 
 // Count all emitted chunks (including split imports) as an upper bound, plus inline home JS.
 const home = readFileSync("dist/index.html", "utf8");

@@ -32,6 +32,7 @@ import { webhookQuery } from "../api/queries/webhooks";
 import { useForm } from "../lib/form";
 import { WEBHOOK_EVENTS, webhookEditSchema } from "../lib/schemas";
 import { setTitle } from "../lib/title";
+import { useWriteProps } from "../shell/billing-access";
 import { useProject } from "./project-context";
 import { Deliveries } from "./webhooks/Deliveries";
 import { EventsField } from "./webhooks/EventsField";
@@ -200,6 +201,7 @@ function BackLink({ projectId }: { projectId: string }) {
 type Props = { webhook: WebhookEndpoint; projectId: string };
 
 function AddressSection({ webhook, projectId }: Props) {
+  const writeProps = useWriteProps();
   const actions = useWebhookActions(projectId);
   const toast = useToast();
   const saved = { url: webhook.url, description: webhook.description ?? "" };
@@ -221,56 +223,65 @@ function AddressSection({ webhook, projectId }: Props) {
   return (
     <SettingsSection title="Endpoint">
       <form onSubmit={form.onSubmit} noValidate>
-        <Card>
-          <CardRows>
-            <FieldRow label="Endpoint URL" error={form.errors.url}>
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  aria-invalid={form.errors.url ? true : undefined}
-                  type="url"
-                  inputMode="url"
-                  value={form.values.url}
-                  onChange={(e) => form.set("url", e.target.value)}
-                  onBlur={() => form.touch("url")}
-                  autoComplete="off"
-                  spellCheck={false}
-                  maxLength={2048}
-                  className="font-mono"
-                />
-              )}
-            </FieldRow>
-            <FieldRow label="Description" error={form.errors.description}>
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  aria-invalid={form.errors.description ? true : undefined}
-                  value={form.values.description}
-                  onChange={(e) => form.set("description", e.target.value)}
-                  onBlur={() => form.touch("description")}
-                  autoComplete="off"
-                  maxLength={100}
-                />
-              )}
-            </FieldRow>
-          </CardRows>
-          {form.formError ? (
-            <div className="border-t border-border px-4 py-3">
-              <Note tone="error" role="alert">
-                {form.formError}
-              </Note>
-            </div>
-          ) : null}
-          <DirtyFooter dirty={dirty} pending={form.submitting} onCancel={() => form.reset(saved)} />
-        </Card>
+        <fieldset className="min-w-0" {...writeProps}>
+          <Card>
+            <CardRows>
+              <FieldRow label="Endpoint URL" error={form.errors.url}>
+                {({ id, describedBy }) => (
+                  <Input
+                    {...writeProps}
+                    id={id}
+                    aria-describedby={describedBy}
+                    aria-invalid={form.errors.url ? true : undefined}
+                    type="url"
+                    inputMode="url"
+                    value={form.values.url}
+                    onChange={(e) => form.set("url", e.target.value)}
+                    onBlur={() => form.touch("url")}
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={2048}
+                    className="font-mono"
+                  />
+                )}
+              </FieldRow>
+              <FieldRow label="Description" error={form.errors.description}>
+                {({ id, describedBy }) => (
+                  <Input
+                    {...writeProps}
+                    id={id}
+                    aria-describedby={describedBy}
+                    aria-invalid={form.errors.description ? true : undefined}
+                    value={form.values.description}
+                    onChange={(e) => form.set("description", e.target.value)}
+                    onBlur={() => form.touch("description")}
+                    autoComplete="off"
+                    maxLength={100}
+                  />
+                )}
+              </FieldRow>
+            </CardRows>
+            {form.formError ? (
+              <div className="border-t border-border px-4 py-3">
+                <Note tone="error" role="alert">
+                  {form.formError}
+                </Note>
+              </div>
+            ) : null}
+            <DirtyFooter
+              dirty={dirty}
+              pending={form.submitting}
+              onCancel={() => form.reset(saved)}
+            />
+          </Card>
+        </fieldset>
       </form>
     </SettingsSection>
   );
 }
 
 function EventsSection({ webhook, projectId }: Props) {
+  const writeProps = useWriteProps();
   const actions = useWebhookActions(projectId);
   const toast = useToast();
   const id = useId();
@@ -289,36 +300,39 @@ function EventsSection({ webhook, projectId }: Props) {
   return (
     <SettingsSection title="Events">
       <form onSubmit={form.onSubmit} noValidate>
-        <Card>
-          <CardContent className="py-2">
-            <EventsField
-              id={id}
-              legend="Send these events"
-              all={WEBHOOK_EVENTS}
-              value={form.values.events}
-              onChange={(next) => form.set("events", next)}
-              error={form.errors.events}
+        <fieldset className="min-w-0" {...writeProps}>
+          <Card>
+            <CardContent className="py-2">
+              <EventsField
+                id={id}
+                legend="Send these events"
+                all={WEBHOOK_EVENTS}
+                value={form.values.events}
+                onChange={(next) => form.set("events", next)}
+                error={form.errors.events}
+              />
+            </CardContent>
+            {form.formError ? (
+              <div className="border-t border-border px-4 py-3">
+                <Note tone="error" role="alert">
+                  {form.formError}
+                </Note>
+              </div>
+            ) : null}
+            <DirtyFooter
+              dirty={dirty}
+              pending={form.submitting}
+              onCancel={() => form.reset({ events: webhook.events })}
             />
-          </CardContent>
-          {form.formError ? (
-            <div className="border-t border-border px-4 py-3">
-              <Note tone="error" role="alert">
-                {form.formError}
-              </Note>
-            </div>
-          ) : null}
-          <DirtyFooter
-            dirty={dirty}
-            pending={form.submitting}
-            onCancel={() => form.reset({ events: webhook.events })}
-          />
-        </Card>
+          </Card>
+        </fieldset>
       </form>
     </SettingsSection>
   );
 }
 
 function EnabledRow({ webhook, projectId }: Props) {
+  const writeProps = useWriteProps();
   const actions = useWebhookActions(projectId);
   const toast = useToast();
   const [pending, setPending] = useState(false);
@@ -349,6 +363,7 @@ function EnabledRow({ webhook, projectId }: Props) {
         }
         checked={webhook.enabled}
         disabled={pending}
+        {...writeProps}
         onCheckedChange={(c) => void change(c)}
       />
       {error ? (
@@ -363,6 +378,7 @@ function EnabledRow({ webhook, projectId }: Props) {
 }
 
 function SecretSection({ webhook, projectId }: Props) {
+  const writeProps = useWriteProps();
   const actions = useWebhookActions(projectId);
   const [secret, setSecret] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -423,7 +439,7 @@ function SecretSection({ webhook, projectId }: Props) {
             <Button variant="secondary" size="sm" onClick={() => setConfirming(true)}>
               Reveal
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => setRotating(true)}>
+            <Button variant="secondary" size="sm" {...writeProps} onClick={() => setRotating(true)}>
               Rotate secret
             </Button>
           </SettingsRow>
@@ -568,6 +584,7 @@ function RotateDialog({
 }
 
 function TestButton({ webhook, projectId }: Props) {
+  const writeProps = useWriteProps();
   const actions = useWebhookActions(projectId);
   const toast = useToast();
   const [pending, setPending] = useState(false);
@@ -584,7 +601,13 @@ function TestButton({ webhook, projectId }: Props) {
     }
   };
   return (
-    <Button variant="secondary" onClick={send} pending={pending} pendingLabel="Sending…">
+    <Button
+      variant="secondary"
+      {...writeProps}
+      onClick={send}
+      pending={pending}
+      pendingLabel="Sending…"
+    >
       Send test event
     </Button>
   );

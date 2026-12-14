@@ -12,6 +12,7 @@ import * as invites from "../../services/invites";
 import * as organizations from "../../services/organizations";
 import * as projectMembers from "../../services/project-members";
 import * as projects from "../../services/projects";
+import { billingEnv } from "../../test/cloud";
 import {
   createTestApp,
   jsonHeaders,
@@ -132,11 +133,7 @@ describe.skipIf(!reachable)("N1: no second pool connection inside a transaction"
         openSignup: true,
         poolMax: POOL,
         guardTransactions: false,
-        env: {
-          OVERMARK_CLOUD: "true",
-          OVERMARK_BILLING: "true",
-          INSTANCE_ADMIN_EMAIL: "root@x.test",
-        },
+        env: billingEnv,
       });
       try {
         await t.user("root@x.test");
@@ -149,7 +146,10 @@ describe.skipIf(!reachable)("N1: no second pool connection inside a transaction"
             post(t, owner.cookie, `/organizations/${org}/projects`, { name: `p${i}` }),
           ),
         );
-        expect(statuses).toEqual(Array(CONCURRENT).fill(201));
+        expect(statuses.sort()).toEqual([
+          ...Array(5).fill(201),
+          ...Array(CONCURRENT - 5).fill(402),
+        ]);
         expect(await healthy(t)).toBe(200);
       } finally {
         await t.close();
@@ -161,11 +161,7 @@ describe.skipIf(!reachable)("N1: no second pool connection inside a transaction"
         openSignup: true,
         poolMax: POOL,
         guardTransactions: false,
-        env: {
-          OVERMARK_CLOUD: "true",
-          OVERMARK_BILLING: "true",
-          INSTANCE_ADMIN_EMAIL: "root@x.test",
-        },
+        env: billingEnv,
       });
       try {
         await t.user("root@x.test");
@@ -407,6 +403,7 @@ describe.skipIf(!reachable)("N2: removal between authorization and the change", 
 
   describe("service level: authorized before, removed, then the service runs", () => {
     const deps = () => ({
+      limiter: serviceDeps(w.t).limiter,
       db: w.t.db,
       auth: w.t.auth,
       config: w.t.config,
@@ -557,4 +554,27 @@ describe.skipIf(!reachable)("N2: removal between authorization and the change", 
       }
     }
   }, 120_000);
+});
+
+describe.skipIf(!reachable)("Trial screenshot quota", () => {
+  it("parallel uploads across projects cannot both consume the last bytes", async () => {
+    const { makePng } = await import("../../test/images");
+    const { uploadCall } = await import("../../test/world");
+    const w = await createWorld({ env: billingEnv });
+    try {
+      const png = makePng(64, 64);
+      const max = 1024 ** 3;
+      await w.t.db.execute(sql`insert into attachment (id, project_id, kind, storage_key,content_type,width,height,size,sha256,uploader_type,uploader_id,expires_at)
+   select 'a'||i,${w.P1},'screenshot','test/'||i,'image/png',64,64,2097152-case when i=1 then ${png.length}::int else 0 end,'x','user','seed',now()+interval '1 hour' from generate_series(1,512) i`);
+      const responses = await Promise.all(
+        [w.P1, w.P2].map((p) => uploadCall(w, w.users.owner, p, png)),
+      );
+      expect(responses.map((r) => r.status).sort()).toEqual([201, 402]);
+      expect(await responses.find((r) => r.status === 402)?.json()).toMatchObject({
+        error: { code: "plan_limit_reached", details: { limit: "storageBytes", max, used: max } },
+      });
+    } finally {
+      await w.t.close();
+    }
+  });
 });

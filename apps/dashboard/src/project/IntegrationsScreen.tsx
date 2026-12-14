@@ -17,6 +17,7 @@ import { SettingsRow } from "#components/ui/settings-row";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "#components/ui/table";
 import { useSignedInMe } from "../api/queries/me";
 import { webhooksQuery } from "../api/queries/webhooks";
+import { useWriteProps } from "../shell/billing-access";
 import { useCurrentOrg } from "../shell/current";
 import { useProject } from "./project-context";
 import { CreateWebhookDialog } from "./webhooks/CreateWebhookDialog";
@@ -83,6 +84,7 @@ function AgentsRow({ orgId }: { orgId: string }) {
 }
 
 function WebhooksSection({ projectId }: { projectId: string }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const navigate = useNavigate();
   const query = useQuery(webhooksQuery(me.user.id, projectId));
@@ -103,6 +105,7 @@ function WebhooksSection({ projectId }: { projectId: string }) {
           <Button
             onClick={() => setCreating(true)}
             disabled={full || !query.isSuccess}
+            {...writeProps}
             aria-describedby={full ? "webhooks-full" : undefined}
           >
             Add endpoint

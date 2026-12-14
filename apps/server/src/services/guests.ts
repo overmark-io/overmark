@@ -1,6 +1,8 @@
 import { type Db, newId, schema } from "@overmark/db";
 import { ApiError, parseProjectSettings } from "@overmark/shared";
 import { eq } from "drizzle-orm";
+import type { Config } from "../config";
+import { assertWritable } from "../plans";
 import { generateToken, hashToken } from "../tokens";
 import type { CreatedGuest } from "./invites";
 
@@ -16,11 +18,16 @@ export async function createPublicGuest(
   db: Db,
   projectId: string,
   name: string,
+  billing: Config["billing"],
 ): Promise<CreatedGuest> {
   const token = generateToken("omg_");
   return db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ id: project.id, settings: project.settings })
+      .select({
+        id: project.id,
+        organizationId: project.organizationId,
+        settings: project.settings,
+      })
       .from(project)
       .where(eq(project.id, projectId))
       .for("share");
@@ -28,6 +35,7 @@ export async function createPublicGuest(
     if (parseProjectSettings(row.settings).access.whoCanComment !== "anyone") {
       throw new ApiError("forbidden", "This project accepts comments from invited people only.");
     }
+    if (billing) await assertWritable(tx, row.organizationId, "project.share", billing);
     const id = newId();
     await tx.insert(projectGuest).values({
       id,

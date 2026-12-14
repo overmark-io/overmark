@@ -25,7 +25,7 @@ export const signUp = (
   );
 
 export const signIn = (input: { email: string; password: string }) =>
-  auth<{ user: AuthUser }>("/sign-in/email", input);
+  auth<{ user?: AuthUser; twoFactorRedirect?: boolean }>("/sign-in/email", input);
 
 /** No `callbackURL`: the emailed link's page has a fixed "Continue" to `/` (§10.4). */
 export const signInMagic = (email: string) =>
@@ -51,3 +51,8 @@ export const revokeOtherSessions = () => auth<{ status: boolean }>("/revoke-othe
 
 export const sendVerification = (email: string) =>
   auth<{ status: boolean }>("/send-verification-email", { email });
+
+export const factor = <T = unknown>(
+  action: "enable" | "disable" | "verify-totp" | "verify-backup-code" | "generate-backup-codes",
+  body: { password: string } | { code: string },
+) => auth<T>(`/two-factor/${action}`, body);

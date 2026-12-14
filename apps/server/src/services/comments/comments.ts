@@ -20,6 +20,7 @@ import type { Events } from "../../events";
 import type { Limiter } from "../../http/rate-limit";
 import { recheckActor, refusal } from "../../permissions/recheck";
 import type { Plans } from "../../plans";
+import { assertWritable } from "../../plans";
 import { type LoadedProject, type ProjectRow, projectResource } from "../access";
 import { type Caller, record } from "../audit";
 import { afterCursor, encodeCursor } from "../cursor";
@@ -264,6 +265,8 @@ export async function create(
     const actor = await recheckActor(tx, by, resource);
     const decision = can(actor, "comment.create", resource);
     if (!decision.allowed) throw refusal(decision.reason);
+    if (by.billing)
+      await assertWritable(tx, projectRow.organizationId, "comment.create", by.billing);
     if (!originAllowed(projectRow.allowedDomains, page.origin)) {
       throw new ApiError("validation", "The page is not on one of this project's domains.", {
         issues: [{ path: ["url"], message: "not one of this project's domains" }],
@@ -379,7 +382,7 @@ export async function removeScreenshot(
   ids: { projectId: string; commentId: string },
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    const open = await openThread(tx, by, ids, "manage");
+    const open = await openThread(tx, by, ids, "manage", { operation: "delete" });
     const row = open.comment;
     const removed = await tx
       .delete(attachment)
@@ -530,7 +533,7 @@ export async function remove(
   ids: { projectId: string; commentId: string },
 ): Promise<void> {
   await deps.db.transaction(async (tx) => {
-    const open = await openThread(tx, by, ids, "manage");
+    const open = await openThread(tx, by, ids, "manage", { operation: "delete" });
     const row = open.comment;
     const [others] = await tx
       .select({ n: count() })

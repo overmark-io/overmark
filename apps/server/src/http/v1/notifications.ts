@@ -32,7 +32,11 @@ export function notificationRoutes(deps: V1Deps) {
     const { w, body } = await write(c, deps, notificationSettingsBody);
     const userId = person(w);
     deps.limiter.hit("notificationPrefs", userId);
-    const caller = callerFor(w, { allowed: true, via: "organization", role: null });
+    const caller = callerFor(
+      w,
+      { allowed: true, via: "organization", role: null },
+      deps.config.billing,
+    );
     return c.json(await prefs.putSettings(db, caller, body, deps.mailer.enabled));
   });
 

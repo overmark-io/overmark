@@ -17,10 +17,12 @@ import { and, count, desc, eq, gt, isNull, lt, or, type SQL, sql } from "drizzle
 import type { Auth } from "../auth/auth";
 import { mintSession } from "../auth/mint-session";
 import type { Config } from "../config";
+import type { Limiter } from "../http/rate-limit";
 import { inviteUrl, sendInviteEmail } from "../mail/invites";
 import type { Mailer } from "../mail/types";
 import { recheck } from "../permissions/recheck";
 import type { Plans } from "../plans";
+import { assertWritable, billingRow } from "../plans";
 import { generateToken, hashToken } from "../tokens";
 import { projectResource } from "./access";
 import { type Caller, record } from "./audit";
@@ -113,6 +115,7 @@ async function heldRole(
 }
 
 export interface CreateInviteDeps {
+  limiter: Limiter;
   db: Db;
   mailer: Mailer;
   config: Pick<Config, "publicUrl">;
@@ -213,6 +216,12 @@ export async function create(
     let emailed = false;
     if (email) {
       const common = { to: email, token, inviterName: inviter?.name ?? null, expiresAt };
+      if (
+        by.billing &&
+        deps.mailer.enabled &&
+        (await billingRow(tx, target.organizationId, by.billing)).status === "trialing"
+      )
+        deps.limiter.hit("inviteEmailsTrial", target.organizationId);
       const { queued } = await sendInviteEmail(
         deps,
         tx,
@@ -289,6 +298,7 @@ export async function revoke(
       by,
       target.scope === "organization" ? "org.member.manage" : "project.share",
       await inviteResource(tx, target),
+      { operation: "delete" },
     );
     const [row] = await tx
       .select({ id: invite.id, revokedAt: invite.revokedAt })
@@ -411,6 +421,7 @@ export async function lookup(db: DbOrTx, token: string, publicUrl: string): Prom
 }
 
 export interface AcceptDeps {
+  config: Pick<Config, "billing">;
   db: Db;
   auth: Auth;
   plans: Plans;
@@ -467,6 +478,8 @@ export async function accept(
       field: "name",
     });
   }
+  if (deps.config.billing)
+    await assertWritable(deps.db, row.organizationId, "org.member.manage", deps.config.billing);
   const minted = await mintSession(deps.auth, row.email, name);
   const result = await grant(deps, row, { userId: minted.userId, label: row.email, ip: who.ip });
   return { ...result, session: { token: minted.bearer, setCookie: minted.setCookie } };
@@ -474,7 +487,7 @@ export async function accept(
 
 /** Steps 1–4 of design §6.4, in one transaction. */
 async function grant(
-  { db, plans }: { db: Db; plans: Plans },
+  { db, plans, config }: AcceptDeps,
   row: InviteRow,
   who: { userId: string; label: string; ip: string | null },
 ): Promise<AcceptResult> {
@@ -482,6 +495,7 @@ async function grant(
   const role = row.role as ProjectRole;
   const membership = { scope, organizationId: row.organizationId, projectId: row.projectId, role };
   const caller: Caller = {
+    billing: config.billing,
     type: "user",
     id: who.userId,
     label: who.label,
@@ -502,6 +516,8 @@ async function grant(
         sql`select 1 from "organization" where id = ${row.organizationId} for update`,
       );
     }
+    if (config.billing)
+      await assertWritable(tx, row.organizationId, "org.member.manage", config.billing);
     await consume(tx, row.id);
 
     if (scope === "organization") {
@@ -545,7 +561,7 @@ export interface CreatedGuest {
 
 /** Design §6.5: a name-only reporter on one project, from a project reporter link invite. */
 export async function joinAsGuest(
-  deps: { db: Db },
+  deps: { db: Db; config: Pick<Config, "billing"> },
   token: string,
   name: string,
   request: {
@@ -574,6 +590,8 @@ export async function joinAsGuest(
   const guestToken = generateToken("omg_");
   const projectId = found.project.id;
   return deps.db.transaction(async (tx) => {
+    if (deps.config.billing)
+      await assertWritable(tx, row.organizationId, "project.share", deps.config.billing);
     await consume(tx, row.id);
     const id = newId();
     await tx.insert(projectGuest).values({
@@ -585,7 +603,14 @@ export async function joinAsGuest(
     });
     await record(
       tx,
-      { type: "guest", id, label: name, via: "guest", ip: request.ip },
+      {
+        billing: deps.config.billing,
+        type: "guest",
+        id,
+        label: name,
+        via: "guest",
+        ip: request.ip,
+      },
       {
         action: "guest.create",
         organizationId: row.organizationId,

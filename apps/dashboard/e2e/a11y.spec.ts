@@ -1,33 +1,10 @@
-import { createRequire } from "node:module";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser } from "@playwright/test";
+import { axe } from "./axe";
 import { expect, signIn, test } from "./fixtures";
 
 // Dashboard design §11.3 `a11y`: axe-core on every screen in both themes (no serious or critical
 // violation), and a keyboard-only walk: skip link, sidebar, list, thread, dialog open and focus
 // return. The documents' CSP forbids inline scripts, so axe runs in a context that bypasses it.
-
-const axeSource = createRequire(import.meta.url)("axe-core").source as string;
-
-async function axe(page: Page): Promise<string[]> {
-  await page.addScriptTag({ content: axeSource });
-  return page.evaluate(async () => {
-    const w = window as unknown as {
-      axe: {
-        run(
-          ctx: unknown,
-          o: unknown,
-        ): Promise<{ violations: { id: string; impact: string; nodes: { target: unknown }[] }[] }>;
-      };
-    };
-    const r = await w.axe.run(document, {
-      resultTypes: ["violations"],
-      runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"],
-    });
-    return r.violations
-      .filter((v) => v.impact === "serious" || v.impact === "critical")
-      .map((v) => `${v.id}: ${JSON.stringify(v.nodes.map((n) => n.target).slice(0, 3))}`);
-  });
-}
 
 async function ctxFor(browser: Browser, scheme: "light" | "dark", baseURL: string) {
   const ctx = await browser.newContext({ colorScheme: scheme, bypassCSP: true, baseURL });

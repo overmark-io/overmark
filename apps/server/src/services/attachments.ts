@@ -13,6 +13,7 @@ import {
 import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { recheckActor, refusal } from "../permissions/recheck";
 import type { Plans } from "../plans";
+import { assertWritable } from "../plans";
 import { sanitizeImage } from "../storage/image-sanitize";
 import { screenshotKey } from "../storage/keys";
 import type { Storage, StoredObject } from "../storage/types";
@@ -138,6 +139,8 @@ export async function createUpload(
     const actor = await recheckActor(tx, by, resource);
     const decision = can(actor, "comment.create", resource);
     if (!decision.allowed) throw refusal(decision.reason);
+    if (by.billing)
+      await assertWritable(tx, projectRow.organizationId, "attachment.create", by.billing);
     if (!parseProjectSettings(projectRow.settings).capture.screenshots) {
       throw projectScreenshotsOff();
     }

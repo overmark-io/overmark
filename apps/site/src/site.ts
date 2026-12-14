@@ -1,3 +1,4 @@
+export const cloud = { live: false, app: "https://app.overmark.io", trialDays: 7 };
 export const repo = "https://github.com/overmark-io/overmark";
 export const guide = `${repo}/blob/main`;
 export const docs = `${guide}/docs`;

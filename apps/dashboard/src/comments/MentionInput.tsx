@@ -21,6 +21,7 @@ import { Popover, PopoverAnchor, PopoverContent } from "#components/ui/popover";
 import { Textarea } from "#components/ui/textarea";
 import { cn } from "#lib/utils";
 import { useSignedInMe } from "../api/queries/me";
+import { useWriteProps } from "../shell/billing-access";
 import { searchPeople } from "./people";
 
 // The comment field with `@` autocomplete (dashboard design §6.4; restyle design §6.3), a port of
@@ -74,6 +75,7 @@ export function MentionInput({
   className,
   ref,
 }: MentionInputProps) {
+  const writeProps = useWriteProps();
   const qc = useQueryClient();
   const me = useSignedInMe();
   const field = useRef<HTMLTextAreaElement>(null);
@@ -228,6 +230,7 @@ export function MentionInput({
       <PopoverAnchor asChild>
         <div ref={anchor} className="relative">
           <Textarea
+            {...writeProps}
             ref={field}
             className={cn(
               "min-h-8 resize-none py-[5px] text-read [field-sizing:fixed] coarse:min-h-11 coarse:py-[9px]",

@@ -26,6 +26,7 @@ import { useSignedInMe } from "../api/queries/me";
 import { installsQuery } from "../api/queries/settings";
 import { checkDomain, MAX_ALLOWED_DOMAINS } from "../lib/domains";
 import { buildSnippet, DEFAULT_HOTKEY, defaultSiteAddress, entryForOrigin } from "../lib/snippet";
+import { useWriteProps } from "../shell/billing-access";
 import { useProject } from "./project-context";
 import { useSaveProject } from "./save";
 
@@ -51,6 +52,7 @@ export function InstallScreen() {
 }
 
 function DomainsSection() {
+  const writeProps = useWriteProps();
   const { data } = useProject();
   const { project } = data;
   const save = useSaveProject(project.id, project.organizationId);
@@ -122,6 +124,7 @@ function DomainsSection() {
                   label={`Remove ${d}`}
                   icon={X}
                   disabled={pending !== null}
+                  {...writeProps}
                   onClick={async () => {
                     if (pending) return;
                     const at = project.allowedDomains.indexOf(d);
@@ -165,10 +168,12 @@ function DomainsSection() {
               inputMode="url"
               maxLength={300}
               disabled={project.allowedDomains.length >= MAX_ALLOWED_DOMAINS}
+              {...writeProps}
             />
             <Button
               type="submit"
               variant="secondary"
+              {...writeProps}
               pending={pending === "add"}
               pendingLabel="Adding…"
             >
@@ -231,6 +236,7 @@ function SnippetSection() {
 type Verdict = { origin: string; allowed: boolean; entry: string | null } | { invalid: true };
 
 function CheckSection() {
+  const writeProps = useWriteProps();
   const { data } = useProject();
   const { project } = data;
   const save = useSaveProject(project.id, project.organizationId);
@@ -354,6 +360,7 @@ function CheckSection() {
                       <Button
                         variant="secondary"
                         size="sm"
+                        {...writeProps}
                         onClick={addIt}
                         pending={adding}
                         pendingLabel="Adding…"

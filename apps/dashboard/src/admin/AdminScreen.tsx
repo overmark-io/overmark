@@ -41,6 +41,7 @@ import { setTitle } from "../lib/title";
 import { AuditLog } from "../org/Audit";
 import { signOut } from "../session";
 import { useShell } from "../shell/shell-context";
+import { Plans } from "./Plans";
 
 // Instance admin: settings and status, organizations, audit, listed by the settings sidebar
 // ("Instance") and titled in the panel. Radios save on change with a toast. Reached only with
@@ -585,6 +586,7 @@ function TransferDialog({
 function OrganizationsSection() {
   const me = useSignedInMe();
   const { openCreateOrg } = useShell();
+  const billing = useInstance().data?.billing;
   const query = useQuery(instanceOrgsQuery(me.user.id));
   return (
     // No section title: the page's h1 is "Organizations" (review S3).
@@ -605,6 +607,8 @@ function OrganizationsSection() {
         />
       ) : query.data.length === 0 ? (
         <p className="rounded-lg bg-muted px-4 py-3 text-muted-foreground">No organizations yet.</p>
+      ) : billing ? (
+        <Plans orgs={query.data} />
       ) : (
         <ResponsiveTable>
           <TableHeader>

@@ -29,7 +29,7 @@ export async function markRead(
     throw new ApiError("validation", "Invalid upTo.");
   }
   return db.transaction(async (tx) => {
-    const open = await openThread(tx, by, ids, "comment.follow");
+    const open = await openThread(tx, by, ids, "comment.follow", { operation: "read" });
     const me = person(by);
     const target =
       upTo === undefined

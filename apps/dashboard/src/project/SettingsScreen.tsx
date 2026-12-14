@@ -26,6 +26,7 @@ import { comboFromEvent, displayCombo } from "../lib/hotkey";
 import { projectNameSchema } from "../lib/schemas";
 import { DEFAULT_HOTKEY } from "../lib/snippet";
 import { BrandingEditor } from "../org/Branding";
+import { useWriteProps } from "../shell/billing-access";
 import { useProject } from "./project-context";
 import { useSaveProject } from "./save";
 
@@ -62,6 +63,7 @@ export function SettingsScreen() {
 }
 
 function NameSection() {
+  const writeProps = useWriteProps();
   const { data } = useProject();
   const save = useSaveProject(data.project.id, data.project.organizationId);
   const toast = useToast();
@@ -85,6 +87,7 @@ function NameSection() {
           >
             {({ id, describedBy }) => (
               <Input
+                {...writeProps}
                 id={id}
                 aria-describedby={describedBy}
                 aria-invalid={form.errors.name ? true : undefined}
@@ -167,6 +170,7 @@ function SaveError({ error }: { error: string | null }) {
 }
 
 function AccessSection() {
+  const writeProps = useWriteProps();
   const id = useId();
   const part = useAutoSave(
     (s) => s.access,
@@ -175,6 +179,7 @@ function AccessSection() {
   return (
     <SettingsSection title="Who can comment">
       <ChoiceCards
+        {...writeProps}
         aria-label="Who can comment"
         value={part.value.whoCanComment}
         onValueChange={(v) =>
@@ -202,6 +207,7 @@ function AccessSection() {
       {part.value.whoCanComment === "anyone" && part.value.captcha ? (
         <Card>
           <SwitchRow
+            {...writeProps}
             label="Require a captcha"
             description="No captcha provider is available yet, so new visitors can’t comment. Turn this off to let them."
             checked={part.value.captcha}
@@ -217,6 +223,7 @@ function AccessSection() {
 type Visibility = "all" | "own" | "default";
 
 function VisibilitySection() {
+  const writeProps = useWriteProps();
   const id = useId();
   const { data } = useProject();
   const part = useAutoSave<Visibility>(
@@ -229,6 +236,7 @@ function VisibilitySection() {
   return (
     <SettingsSection title="What reporters see">
       <ChoiceCards
+        {...writeProps}
         aria-label="What reporters see"
         value={part.value}
         onValueChange={(v) => void part.change(v as Visibility)}
@@ -263,6 +271,7 @@ function VisibilitySection() {
 }
 
 function TriggersSection() {
+  const writeProps = useWriteProps();
   const part = useAutoSave(
     (s) => s.triggers,
     (triggers) => ({ triggers }),
@@ -274,6 +283,7 @@ function TriggersSection() {
       <Card>
         <CardRows>
           <SwitchRow
+            {...writeProps}
             label="Keyboard shortcut"
             description="Visitors open the widget with a key combination."
             checked={t.hotkey.enabled}
@@ -286,16 +296,19 @@ function TriggersSection() {
             />
           ) : null}
           <SwitchRow
+            {...writeProps}
             label="Invite links open it"
             checked={t.inviteLink}
             onCheckedChange={(inviteLink) => set({ inviteLink })}
           />
           <SwitchRow
+            {...writeProps}
             label="Returning people see it automatically"
             checked={t.storedSession}
             onCheckedChange={(storedSession) => set({ storedSession })}
           />
           <SwitchRow
+            {...writeProps}
             label={
               <>
                 Elements with <span className="font-mono text-code">data-overmark-open</span> and
@@ -306,12 +319,14 @@ function TriggersSection() {
             onCheckedChange={(element) => set({ element })}
           />
           <SwitchRow
+            {...writeProps}
             label="Floating button on every page"
             description="Every visitor’s browser then downloads the widget, about 51 kB, in the background."
             checked={t.floatingButton}
             onCheckedChange={(floatingButton) => set({ floatingButton })}
           />
           <SwitchRow
+            {...writeProps}
             label={
               <>
                 JavaScript API (<span className="font-mono text-code">Overmark.open()</span>)
@@ -333,6 +348,7 @@ function TriggersSection() {
  * screenshots at all; the instance admin gets a link to where that is set.
  */
 function CaptureSection() {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const storage = useQuery(storageStateQuery);
   const part = useAutoSave(
@@ -347,6 +363,7 @@ function CaptureSection() {
       <Card>
         <CardRows>
           <SwitchRow
+            {...writeProps}
             label="Screenshots"
             description="A picture of what the reporter saw, taken when they pick an element. Reporters can remove it before sending."
             checked={c.screenshots}
@@ -374,14 +391,16 @@ function CaptureSection() {
             </div>
           ) : null}
           <SwitchRow
+            {...writeProps}
             label="Hide form fields in screenshots"
             description="Passwords are always hidden. Turn this off to show what people typed in other fields."
             checked={c.maskInputs}
-            disabled={!c.screenshots}
+            disabled={writeProps.disabled || !c.screenshots}
             onCheckedChange={(maskInputs) => set({ maskInputs })}
             className="sm:pl-8"
           />
           <SwitchRow
+            {...writeProps}
             label="Console errors"
             description="Recent errors and warnings from the page’s console. Everyone who can see the comment sees them."
             checked={c.console}
@@ -399,6 +418,7 @@ const apple = () =>
   /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 function HotkeyRecorder({ value, onChange }: { value: string; onChange: (combo: string) => void }) {
+  const writeProps = useWriteProps();
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -441,6 +461,7 @@ function HotkeyRecorder({ value, onChange }: { value: string; onChange: (combo: 
           {listening ? "Press keys…" : displayCombo(value, apple())}
         </Kbd>
         <Button
+          {...writeProps}
           ref={button}
           variant="secondary"
           size="sm"
@@ -453,7 +474,12 @@ function HotkeyRecorder({ value, onChange }: { value: string; onChange: (combo: 
           {listening ? "Cancel" : "Change"}
         </Button>
         {value !== DEFAULT_HOTKEY && !listening ? (
-          <Button variant="ghost" size="sm" onClick={() => onChange(DEFAULT_HOTKEY)}>
+          <Button
+            {...writeProps}
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange(DEFAULT_HOTKEY)}
+          >
             Use {DEFAULT_HOTKEY}
           </Button>
         ) : null}
@@ -495,6 +521,7 @@ function DeleteRow() {
       void queryClient.invalidateQueries({
         queryKey: keys.projects(me.user.id, project.organizationId),
       });
+      void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[1] === "access" });
       void queryClient.invalidateQueries({ queryKey: keys.me });
       toast(`Deleted ${project.name}`);
     } catch (e) {

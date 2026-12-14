@@ -105,7 +105,7 @@ export const errors = {
   mentions: "Someone you mentioned can’t be mentioned here.",
   validation: "That couldn’t be saved. Check the text and try again.",
   conflict: "This thread is full (200 replies).",
-  plan: "This project has reached its comment limit.",
+  plan: "This project is not taking new comments.",
   tooLarge: "That’s too long to send.",
   rateLimited: (seconds: number) => `Too many requests. Try again in ${seconds} s.`,
   unreachable: "Couldn’t reach Overmark. Try again.",

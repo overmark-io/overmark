@@ -12,6 +12,7 @@ import {
 } from "@overmark/shared";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { publicGuestAdmitted } from "../auth/actor";
+import { assertWritable } from "../plans";
 import { parseApiKeyMetadata } from "../services/api-keys";
 import type { Caller } from "../services/audit";
 import type { Allowed } from "./authorize";
@@ -38,6 +39,8 @@ const REFUSED = {
 } as const;
 
 export interface RecheckOptions {
+  /** Read/delete variants of mixed permissions remain available in read-only mode. */
+  operation?: "read" | "delete";
   /**
    * Other people whose membership rows the change is about (the member being removed, the
    * person whose role changes). Their rows are locked together with the caller's, `FOR UPDATE`,
@@ -67,6 +70,8 @@ export async function recheck(
   const actor = await lockActor(tx, caller, resource, options);
   const decision = can(actor, action, resource);
   if (!decision.allowed) throw REFUSED[decision.reason]();
+  if (caller.billing && resource.type !== "instance" && !options.operation)
+    await assertWritable(tx, resource.organizationId, action, caller.billing);
   return decision;
 }
 

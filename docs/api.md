@@ -66,7 +66,7 @@ Every error has the same body:
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 400    | `validation` (`details.issues` lists the fields)                                                                                                                |
 | 401    | `unauthenticated`, `invalid_api_key`, `sign_in_required`                                                                                                        |
-| 402    | `plan_limit_reached` (hosted cloud only)                                                                                                                        |
+| 402    | `plan_limit_reached` (`limit`, `max`, `used`) or `subscription_required` (`reason`) on the hosted cloud                                                         |
 | 403    | `forbidden`, `read_only`, `csrf`, `origin_not_allowed`, `captcha_required`, `screenshots_off`, `storage_off`, `invite_email_mismatch`, `fresh_session_required` |
 | 404    | `not_found`, `invite_not_found`, `email_disabled`                                                                                                               |
 | 408    | The request didn't arrive in full within 15 s                                                                                                                   |

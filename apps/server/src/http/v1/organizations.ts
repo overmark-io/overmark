@@ -16,6 +16,7 @@ import { loadOrganization } from "../../services/access";
 import * as apiKeys from "../../services/api-keys";
 import * as audit from "../../services/audit";
 import * as branding from "../../services/branding";
+import { exportOrganization } from "../../services/export";
 import * as instance from "../../services/instance";
 import * as invites from "../../services/invites";
 import * as organizations from "../../services/organizations";
@@ -48,6 +49,7 @@ export function organizationRoutes(deps: V1Deps) {
     const { orgCreation } = await instance.getSettings(db, config);
     const { caller } = await authorize(deps, w, "org.create", { type: "instance", orgCreation });
     if (w.actor.type !== "user") throw new ApiError("forbidden", "Only people own organizations.");
+    if (config.cloud) deps.limiter.hit("orgCreateUser", w.actor.userId);
     const organization = await organizations.create(db, caller, body, w.actor.userId, {
       recheck: config,
     });
@@ -68,6 +70,15 @@ export function organizationRoutes(deps: V1Deps) {
     });
   });
 
+  app.get("/organizations/:orgId/export", async (c) => {
+    const w = await who(c, deps);
+    const o = await org(w, pathId(c, "orgId"));
+    await authorize(deps, w, "org.read", o.resource);
+    if (w.actor.type !== "user" || w.actor.orgRoles[o.id] !== "owner")
+      throw new ApiError("forbidden", "Only the owner can export this organization.");
+    deps.limiter.hit("exportOrg", o.id);
+    return exportOrganization(c, db, w.actor, o.id, deps.logger);
+  });
   app.patch("/organizations/:orgId", async (c) => {
     const { w, body } = await write(c, deps, updateOrganizationBody);
     const o = await org(w, pathId(c, "orgId"));
@@ -79,7 +90,7 @@ export function organizationRoutes(deps: V1Deps) {
     const { w } = await write(c, deps, null);
     const o = await org(w, pathId(c, "orgId"));
     const { caller } = await authorize(deps, w, "org.delete", o.resource);
-    await organizations.remove(db, caller, o.id);
+    await organizations.remove(db, caller, o.id, deps.polar);
     return c.body(null, 204);
   });
 
@@ -87,7 +98,9 @@ export function organizationRoutes(deps: V1Deps) {
     const { w, body } = await write(c, deps, transferBody);
     const o = await org(w, pathId(c, "orgId"));
     const { caller } = await authorize(deps, w, "org.transfer", o.resource);
-    return c.json(await organizations.transferOwnership(db, caller, o.id, body.userId));
+    return c.json(
+      await organizations.transferOwnership(db, caller, o.id, body.userId, config.cloud),
+    );
   });
 
   app.get("/organizations/:orgId/members", async (c) => {

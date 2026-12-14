@@ -7,6 +7,7 @@ import { createTestApp, jsonHeaders, sessionCookie, TEST_ORIGIN } from "../../te
 import { insertInvite, userCaller } from "../../test/helpers";
 import { createWorld, type World } from "../../test/world";
 import { databaseReachable } from "../../test-db";
+import { DEFAULT_RATE_LIMITS } from "../rate-limit";
 
 // Part C tests 5, 6, 13–17, plus the escalation cases of the brief: API key scope, the instance
 // admin (audit, never grantable, transfer leaves exactly one), organization routes and the
@@ -93,7 +94,7 @@ describe.skipIf(!reachable)("access", () => {
         projectIds: null,
         readOnly: true,
       } as const;
-      const deps = { db: w.t.db, instanceAccess: createInstanceAccessLog() };
+      const deps = { db: w.t.db, config: w.t.config, instanceAccess: createInstanceAccessLog() };
       const ra = { actor: ro, label: "ro", ip: null };
       await expect(authorize(deps, ra, "comment.create", resource)).rejects.toMatchObject({
         code: "read_only",
@@ -568,6 +569,7 @@ describe.skipIf(!reachable)("rate limit (test 15)", () => {
     const t = await createTestApp({
       openSignup: true,
       rateLimits: {
+        ...DEFAULT_RATE_LIMITS,
         inviteLookup: { max: 3, windowMs: 60_000 },
         inviteAccept: { max: 3, windowMs: 60_000 },
         inviteCreate: { max: 3, windowMs: 60_000 },

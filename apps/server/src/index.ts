@@ -8,6 +8,8 @@ import {
 } from "@overmark/db";
 import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
+import { startBilling } from "./billing/jobs";
+import { createPolar } from "./billing/polar";
 import { loadConfig } from "./config";
 import { DEFAULT_RATE_LIMITS, scaleRateLimits } from "./http/rate-limit";
 import { startServer } from "./http/server";
@@ -33,6 +35,7 @@ const logger = createLogger(config.logLevel);
 const paths = resolvePaths();
 const db = createDb(config.databaseUrl, { connectTimeout: 5 });
 let server: ServerType | undefined;
+let stopBilling: (() => Promise<void>) | undefined;
 let stopMailer: (() => Promise<void>) | undefined;
 let stopStorage: (() => Promise<void>) | undefined;
 let stopWebhooks: (() => Promise<void>) | undefined;
@@ -68,6 +71,7 @@ async function shutdown(signal: NodeJS.Signals) {
     });
   }
   // The worker may be mid-send; let it finish its batch before the pool goes away.
+  await stopBilling?.();
   await stopMailer?.().catch((error) => logger.warn({ err: error }, "error stopping the mailer"));
   await stopWebhooks?.().catch((error) =>
     logger.warn({ err: error }, "error stopping the webhook worker"),
@@ -210,7 +214,18 @@ webhookWorker.start();
 stopWebhooks = () => webhookWorker.stop();
 
 if (!shuttingDown) {
+  const polar = config.billing && config.polar ? createPolar(config.polar) : undefined;
+  if (polar && config.instanceAdminEmail)
+    stopBilling = startBilling(
+      db,
+      polar,
+      mailer,
+      config.publicUrl,
+      config.instanceAdminEmail,
+      logger,
+    );
   const app = createApp({
+    polar,
     db,
     auth,
     config,

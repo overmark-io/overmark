@@ -113,6 +113,34 @@
       "when": 1795754350181,
       "tag": "0015_webhook_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797272580089,
+      "tag": "0016_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797272611292,
+      "tag": "0017_two_factor",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797274079298,
+      "tag": "0018_checkout_consent",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797286535705,
+      "tag": "0019_checkout_retention",
+      "breakpoints": true
     }
   ]
 }

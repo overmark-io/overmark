@@ -118,6 +118,8 @@ export async function redeem(
 }
 
 export interface ResolvedWidgetToken {
+  enabled: boolean | null;
+  verified: boolean | null;
   id: string;
   projectId: string;
   origin: string;
@@ -136,6 +138,8 @@ export async function resolveWidgetToken(db: DbOrTx, token: string): Promise<Res
       projectId: widgetSession.projectId,
       origin: widgetSession.origin,
       expiresAt: widgetSession.expiresAt,
+      enabled: user.twoFactorEnabled,
+      verified: session.twoFactorVerified,
       sessionExpiresAt: session.expiresAt,
       user: {
         id: user.id,
@@ -169,6 +173,8 @@ export async function resolveWidgetToken(db: DbOrTx, token: string): Promise<Res
     projectId: row.projectId,
     origin: row.origin,
     expiresAt: row.expiresAt,
+    enabled: row.enabled,
+    verified: row.verified,
     user: row.user,
   };
 }

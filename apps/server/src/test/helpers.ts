@@ -6,7 +6,14 @@ import { hashToken } from "../tokens";
 import { TEST_RATE_LIMITS } from "./harness";
 
 export function userCaller(userId: string, email = `${userId}@x.test`): Caller {
-  return { type: "user", id: userId, label: email, via: "organization", ip: "203.0.113.7" };
+  return {
+    billing: false,
+    type: "user",
+    id: userId,
+    label: email,
+    via: "organization",
+    ip: "203.0.113.7",
+  };
 }
 
 /** Polls until `check` returns a truthy value (Better Auth sends emails after the response). */

@@ -2,6 +2,7 @@ import type { Db } from "@overmark/db";
 import type { Action, Resource } from "@overmark/shared";
 import { ApiError } from "@overmark/shared";
 import type { Auth } from "../../auth/auth";
+import type { Polar } from "../../billing/polar";
 import type { Config } from "../../config";
 import type { Events } from "../../events";
 import type { Logger } from "../../logger";
@@ -17,6 +18,7 @@ import type { Limiter } from "../rate-limit";
 
 /** What every /api/v1 router gets. */
 export interface V1Deps {
+  polar?: Polar;
   db: Db;
   auth: Auth;
   config: Config;

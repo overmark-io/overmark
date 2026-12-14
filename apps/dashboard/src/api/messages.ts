@@ -1,4 +1,5 @@
 import type { ErrorCode } from "@overmark/shared";
+import { fileSize } from "../lib/bytes";
 import { type ApiFailure, isFailure } from "./client";
 
 // The text for every error the dashboard can meet (dashboard design §4.2). The server's own
@@ -18,6 +19,9 @@ export const API_MESSAGES: Record<ErrorCode, string | ((f: ApiFailure | null) =>
   unauthenticated: "You were signed out. Sign in again.",
   invalid_api_key: "You were signed out. Sign in again.",
   sign_in_required: "Sign in or create an account to accept this invite.",
+  subscription_required: "This organization is read-only. Check billing with the owner.",
+  two_factor_required: "Complete two-factor authentication to continue.",
+  billing_unavailable: "Billing isn’t available right now. Try again later.",
   plan_limit_reached: "This organization has reached its plan’s limit.",
   forbidden: "You can’t do that any more. The page has been updated.",
   read_only: "You can’t do that any more. The page has been updated.",
@@ -66,6 +70,17 @@ export function messageFor(error: unknown): string {
   if (!isFailure(error)) return GENERIC_TEXT;
   if (error.code === "network") return NETWORK_TEXT;
   if (error.status === 429) return rateLimited(error);
+  if (error.code === "subscription_required") return readOnlyMessage(error.details.reason);
+  if (error.code === "conflict" || error.code === "plan_limit_reached") {
+    const { limit, max, used } = error.details;
+    if (typeof max === "number" && typeof used === "number") {
+      if (limit === "projects") return projectLimit(used, max);
+      if (limit === "storageBytes")
+        return `You use ${fileSize(used)} of ${fileSize(max)} of screenshot storage. Delete screenshots${max < 50 * 1024 ** 3 ? " or choose a larger plan" : ""}.`;
+      if (limit === "unpaidOrganizations")
+        return `You own ${used} organizations without subscriptions. The limit is ${max}. Subscribe or transfer ownership of one first.`;
+    }
+  }
   const authText = AUTH_MESSAGES[error.code];
   if (authText) return authText;
   const text = API_MESSAGES[error.code as ErrorCode];
@@ -73,4 +88,21 @@ export function messageFor(error: unknown): string {
   if (text) return text;
   if (error.status >= 500) return NETWORK_TEXT;
   return GENERIC_TEXT;
+}
+
+export function readOnlyMessage(reason: unknown) {
+  const why =
+    reason === "trial_ended"
+      ? "The trial ended."
+      : reason === "canceled"
+        ? "The subscription ended."
+        : reason === "past_due"
+          ? "Payment is overdue."
+          : reason === "suspended"
+            ? "This organization is suspended."
+            : "There’s no active plan.";
+  return `${why} This organization is read-only.`;
+}
+export function projectLimit(used: number, max: number, ask?: string) {
+  return `You have ${used} projects. This plan includes ${max}. ${ask ? `Ask ${ask} to delete a project${max === 5 ? " or upgrade to Agency for 50" : ""}.` : max === 5 ? "Upgrade to Agency for 50 or delete a project." : "Delete a project before creating another."}`;
 }

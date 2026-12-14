@@ -704,6 +704,7 @@ describe.skipIf(!reachable)("public guests and captcha (tests 10, 11)", () => {
     const caller = callerFor(
       { actor: resolved.actor, label: resolved.label, ip: null },
       { allowed: true, via: "guest", role: "reporter" },
+      w.t.config.billing,
     );
     await setAccess(w, w.P1, { whoCanComment: "invited" });
     await expect(

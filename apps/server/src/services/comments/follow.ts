@@ -36,7 +36,7 @@ export async function followThread(db: Db, by: Caller, ids: Ids): Promise<{ foll
 /** Stops following; a later reply by, mention of or assignment to them follows again. */
 export async function unfollowThread(db: Db, by: Caller, ids: Ids): Promise<{ following: false }> {
   return db.transaction(async (tx) => {
-    await openThread(tx, by, ids, "comment.follow");
+    await openThread(tx, by, ids, "comment.follow", { operation: "delete" });
     const me = person(by);
     await tx
       .delete(commentFollower)

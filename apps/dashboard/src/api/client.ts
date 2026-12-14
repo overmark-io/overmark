@@ -133,6 +133,16 @@ export async function request<T>(
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     const failure = await failureOf(res);
+    if (
+      failure.code === "two_factor_required" &&
+      base === "/api/v1" &&
+      !["/two-factor", "/forgot-password", "/reset-password", "/check-email"].includes(
+        location.pathname,
+      )
+    ) {
+      if (failure.details.reason === "enroll") location.replace("/two-factor");
+      else void import("../auth-restart").then((m) => m.restart());
+    }
     if (failure.status === 401 && !options.quiet401) onUnauthenticated?.(failure);
     throw failure;
   }

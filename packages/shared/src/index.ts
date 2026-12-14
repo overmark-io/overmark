@@ -21,6 +21,9 @@ export const ERROR_CODES = {
   unauthenticated: 401,
   invalid_api_key: 401,
   sign_in_required: 401,
+  subscription_required: 402,
+  two_factor_required: 403,
+  billing_unavailable: 502,
   plan_limit_reached: 402,
   forbidden: 403,
   read_only: 403,
@@ -96,3 +99,7 @@ export * from "./project-settings";
 export * from "./text";
 export * from "./thread-link";
 export * from "./webhooks";
+
+/** The checkout stores this copy verbatim alongside the server timestamp. */
+export const CHECKOUT_CONSENT =
+  "Start my subscription immediately. I understand that if I’m a consumer in the EU, EEA or UK and withdraw within 14 days, my refund will exclude the days I’ve used.";

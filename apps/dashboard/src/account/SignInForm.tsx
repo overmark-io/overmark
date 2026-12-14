@@ -9,6 +9,7 @@ import { AUTH_MESSAGES, messageFor } from "../api/messages";
 import { cooldownText, useCooldown } from "../lib/cooldown";
 import { useForm } from "../lib/form";
 import { signInSchema } from "./schemas";
+import { Challenge } from "./TwoFactor";
 
 // The password and magic-link sign-in form (dashboard design §5.1), shared by `/sign-in` and the
 // invite page (with the email locked). The magic link is a text button under the form (S15:
@@ -26,6 +27,7 @@ export function SignInForm({
   onSignedIn: () => Promise<void> | void;
   onMagicSent: (email: string) => void;
 }) {
+  const [challenge, setChallenge] = useState(false);
   const cooldown = useCooldown();
   const [magicPending, setMagicPending] = useState(false);
   const form = useForm({
@@ -33,7 +35,12 @@ export function SignInForm({
     initial: { email: lockedEmail ?? "", password: "" },
     submit: async (data) => {
       try {
-        await authApi.signIn(data);
+        const result = await authApi.signIn(data);
+        if (result?.twoFactorRedirect) {
+          form.set("password", "");
+          setChallenge(true);
+          return;
+        }
       } catch (error) {
         cooldown.start(error);
         throw error;
@@ -70,6 +77,7 @@ export function SignInForm({
     }
   };
 
+  if (challenge) return <Challenge onDone={onSignedIn} onCancel={() => setChallenge(false)} />;
   const blocked = cooldown.seconds > 0;
   return (
     <div className="flex flex-col gap-6">

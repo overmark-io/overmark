@@ -24,6 +24,7 @@ import { refreshAccessOn } from "../lib/access";
 import { type CountLine, countLines } from "../lib/counts";
 import { isOwnerRow, orgRoleWord } from "../lib/roles";
 import { shortDate } from "../lib/time";
+import { useWriteProps } from "../shell/billing-access";
 import type { CurrentOrg } from "../shell/current";
 import { firstLoad, InviteDialog, InvitesTable } from "./invites";
 
@@ -33,6 +34,7 @@ import { firstLoad, InviteDialog, InvitesTable } from "./invites";
 // it took back.
 
 export function MembersSection({ org }: { org: CurrentOrg }) {
+  const writeProps = useWriteProps();
   const me = useSignedInMe();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -95,7 +97,11 @@ export function MembersSection({ org }: { org: CurrentOrg }) {
         title="People"
         id="members-heading"
         description={`The owner and admins work on every project of ${orgName}.`}
-        aside={<Button onClick={() => setInviting(true)}>Invite admin</Button>}
+        aside={
+          <Button {...writeProps} onClick={() => setInviting(true)}>
+            Invite admin
+          </Button>
+        }
       >
         {query.isPending ? (
           <TableSkeleton rows={2} columns={3} twoLine phoneRow={93} />

@@ -65,3 +65,18 @@ export function MagicLink({
     </EmailLayout>
   );
 }
+
+export function SignupAlert({ branding, url }: { branding: Branding; url: string }) {
+  return (
+    <EmailLayout branding={branding} preview="Sign-ups have reached the hourly limit.">
+      <EmailHeading>Cloud sign-up limit reached</EmailHeading>
+      <EmailText>
+        Requests to create new accounts are returning 429 until the hourly window resets. Check the
+        server logs and email sending volume for unusual activity.
+      </EmailText>
+      <EmailButton href={url} color={branding.color}>
+        Open instance settings
+      </EmailButton>
+    </EmailLayout>
+  );
+}

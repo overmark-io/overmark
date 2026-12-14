@@ -60,6 +60,13 @@ export function meRoutes(deps: { auth: Auth; db: DbOrTx; config: Config }) {
         instance.getSettings(deps.db, deps.config),
       ]);
       body.user = user ? { ...user, hasPassword: credential.length > 0 } : null;
+      if (body.user && deps.config.cloud) {
+        const [factor] = await deps.db
+          .select({ enabled: schema.user.twoFactorEnabled })
+          .from(schema.user)
+          .where(eq(schema.user.id, actor.userId));
+        body.user.twoFactorEnabled = !!factor?.enabled;
+      }
       body.can.createOrganization = can(actor, "org.create", {
         type: "instance",
         orgCreation: settings.orgCreation,

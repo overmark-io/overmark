@@ -6,6 +6,7 @@ import type { Context, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { userActor } from "../auth/actor";
 import { type Auth, trustedOrigins } from "../auth/auth";
+import { guardAccount } from "../auth/factor";
 import type { Config } from "../config";
 import type { Logger } from "../logger";
 import { type LoadedProject, projectResource } from "../services/access";
@@ -36,7 +37,7 @@ const FORM_MAX_BYTES = 8 * 1024;
 export interface ConnectDeps {
   db: Db;
   auth: Auth;
-  config: Pick<Config, "publicUrl" | "nodeEnv" | "trustedProxyHops">;
+  config: Pick<Config, "publicUrl" | "nodeEnv" | "trustedProxyHops" | "cloud" | "billing">;
   logger: Logger;
   limiter: Limiter;
   emailEnabled: boolean;
@@ -108,7 +109,9 @@ export function widgetConnectRoutes(app: Hono, deps: ConnectDeps): void {
     if (!c.req.header("cookie")) return null;
     const headers = new Headers(c.req.raw.headers);
     headers.delete("authorization");
-    return deps.auth.api.getSession({ headers });
+    const auth = await deps.auth.api.getSession({ headers });
+    if (auth && deps.config.cloud) await guardAccount(deps.db, "/widget/connect", auth);
+    return auth;
   }
 
   /** What the GET shows for valid parameters, by cookie session. */
@@ -310,6 +313,7 @@ export function widgetConnectRoutes(app: Hono, deps: ConnectDeps): void {
     const decision = can(resolved.actor, "project.read", project.resource);
     if (!decision.allowed) return pageFor(c, params, project);
     const by: Caller = {
+      billing: deps.config.billing,
       type: "user",
       id: session.user.id,
       label: session.user.email,
@@ -368,6 +372,17 @@ export function widgetConnectRoutes(app: Hono, deps: ConnectDeps): void {
       return wrong();
     }
     if (response.ok) {
+      if (
+        deps.config.cloud &&
+        response.headers.getSetCookie().some((c) => c.includes("two_factor="))
+      )
+        return signInPage(
+          c,
+          params,
+          project,
+          { error: "Complete two-factor sign-in in the dashboard first, then reopen this window." },
+          403,
+        );
       return redirect(c, connectUrl(params), response.headers.getSetCookie());
     }
     const body = (await response.json().catch(() => null)) as { code?: string } | null;

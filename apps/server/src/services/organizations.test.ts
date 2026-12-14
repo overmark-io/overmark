@@ -185,11 +185,17 @@ describe.skipIf(!reachable)("organizations", () => {
     ).toEqual([]);
     expect(await apiKeys.list(t.db, org.id)).toEqual([]);
     expect((await apiKeys.list(t.db, other.id)).map((k) => k.name)).toEqual(["kept key"]);
-    const [audit] = await t.db
+    const audit = await t.db
       .select()
       .from(schema.auditLog)
-      .where(eq(schema.auditLog.action, "org.delete"));
-    expect(audit?.meta).toMatchObject({ name: "Doomed", apiKeysDeleted: 1 });
+      .where(eq(schema.auditLog.organizationId, org.id));
+    expect(audit).toMatchObject([
+      { action: "org.delete", actorId: null, actorLabel: "system", ip: null, targetId: null },
+    ]);
+    expect(audit[0]?.meta).toEqual({});
+    expect(
+      await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.organizationId, other.id)),
+    ).toHaveLength(2);
   });
 
   it("listAll counts members and projects", async () => {

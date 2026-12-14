@@ -1,14 +1,17 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash } from "node:crypto";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { type Db, schema } from "@overmark/db";
 import { betterAuth } from "better-auth";
-import { createEmailVerificationToken } from "better-auth/api";
+import { APIError, createEmailVerificationToken } from "better-auth/api";
 import { sql } from "drizzle-orm";
 import type { Config } from "../config";
+import { createLimiter, DEFAULT_RATE_LIMITS, scaleRateLimits } from "../http/rate-limit";
 import type { Logger } from "../logger";
 import type { Mailer } from "../mail/types";
 import { safeError } from "../safe-error";
 import { claimAdmin, getAdminId } from "../services/instance";
-import { authPlugins, MAGIC_LINK_EXPIRES_IN_SECONDS } from "./plugins";
+import { authPlugins, factorFields, MAGIC_LINK_EXPIRES_IN_SECONDS } from "./plugins";
 import {
   hasBinding,
   linkCapture,
@@ -23,6 +26,9 @@ import { grantScope, signupAllowed, signupClosedError } from "./signup-gate";
 
 /** Better Auth reads the client address only from this header, which `withClientIp` sets. */
 export const CLIENT_IP_HEADER = "x-overmark-client-ip";
+
+// Suppress delivery, not Better Auth's validation, IP rate limit or generic response.
+export const suppressMagicMail = new AsyncLocalStorage<boolean>();
 
 export const DEV_DASHBOARD_ORIGIN = "http://localhost:5173";
 
@@ -51,7 +57,29 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
   const log = logger.child({ component: "auth" });
 
   // Better Auth's docs advise not awaiting email sends inside its callbacks (timing leaks).
-  const enqueue = (send: () => Promise<unknown>) => {
+  const mailLimits = createLimiter(scaleRateLimits(DEFAULT_RATE_LIMITS, config.rateLimitScale));
+  const enqueue = (
+    email: string,
+    send: () => Promise<unknown>,
+    bucket: "magicSignInAddress" | "accountEmailAddress" = "accountEmailAddress",
+  ) => {
+    // Apply at actual delivery, including automatic resends on password sign-in. Don't disclose
+    // whether an account exists by changing the response when an email is suppressed.
+    if (config.cloud) {
+      const hash = createHash("sha256")
+        .update(
+          email
+            .trim()
+            .toLowerCase()
+            .replace(/\+[^@]*@/, "@"),
+        )
+        .digest("hex");
+      try {
+        mailLimits.hit(bucket, hash);
+      } catch {
+        return;
+      }
+    }
     void send().catch((error) => log.error({ err: safeError(error) }, "could not queue an email"));
   };
 
@@ -93,7 +121,11 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
     // Errors that are not Better Auth's own APIError are thrown to our handler, which logs them
     // safely, instead of being printed by its router with `console.error` (review N5).
     onAPIError: { throw: true },
-    session: { expiresIn: 60 * 60 * 24 * 30, updateAge: 60 * 60 * 24 },
+    session: {
+      additionalFields: config.cloud ? factorFields : undefined,
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+    },
     verification: { storeIdentifier: "hashed" },
     emailAndPassword: {
       enabled: true,
@@ -115,7 +147,7 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
           SIGNUP_BINDING_MAX_AGE_SECONDS,
           { userId: user.id },
         );
-        enqueue(() =>
+        enqueue(user.email, () =>
           mailer.send({
             to: user.email,
             template: "verify-email",
@@ -124,7 +156,7 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
         );
       },
       sendResetPassword: async ({ user, url }) => {
-        enqueue(() =>
+        enqueue(user.email, () =>
           mailer.send({
             to: user.email,
             template: "reset-password",
@@ -175,7 +207,7 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
       // into the mailbox owner's inbox (review N5). The link opens a confirmation page; only its
       // button verifies (review N4).
       sendVerificationEmail: async ({ user, url }) => {
-        enqueue(() =>
+        enqueue(user.email, () =>
           mailer.send({
             to: user.email,
             template: "verify-email",
@@ -202,6 +234,29 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
       ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
     },
     databaseHooks: {
+      session: {
+        create: {
+          before: async (session, ctx) => {
+            if (!config.cloud) return;
+            // The plugin challenges /sign-in/email only. Never mint a session via a magic
+            // link (including one requested before enrollment) for a protected account.
+            if (ctx?.path === MAGIC_LINK_VERIFY_PATH) {
+              const [owner] = await db
+                .select({ enabled: schema.user.twoFactorEnabled })
+                .from(schema.user)
+                .where(sql`${schema.user.id}=${session.userId}`);
+              if (owner?.enabled)
+                throw new APIError("FORBIDDEN", {
+                  message: "Sign in with a password and a second factor.",
+                });
+            }
+            const twoFactorVerified =
+              ctx?.path === "/two-factor/verify-totp" ||
+              ctx?.path === "/two-factor/verify-backup-code";
+            return { data: { ...session, twoFactorVerified } };
+          },
+        },
+      },
       user: {
         create: {
           before: async (user, ctx) => {
@@ -251,25 +306,29 @@ export function createAuth({ db, config, mailer, logger }: AuthDeps) {
       },
     },
     plugins: authPlugins({
+      cloud: config.cloud,
       sendMagicLink: async ({ email, url, token }) => {
         const scope = grantScope.getStore();
         if (scope?.grant) {
           scope.token = token;
           return;
         }
-        if (!mailer.enabled) return;
+        if (!mailer.enabled || suppressMagicMail.getStore()) return;
         // Send nothing to an address that has no account and could not sign up anyway.
         const [existing] = await db
           .select({ id: schema.user.id })
           .from(schema.user)
           .where(eqLower(email));
         if (!existing && !(await signupAllowed(db, config, email, null))) return;
-        enqueue(() =>
-          mailer.send({
-            to: email,
-            template: "magic-link",
-            payload: { url, expiresInMinutes: MAGIC_LINK_EXPIRES_IN_SECONDS / 60 },
-          }),
+        enqueue(
+          email,
+          () =>
+            mailer.send({
+              to: email,
+              template: "magic-link",
+              payload: { url, expiresInMinutes: MAGIC_LINK_EXPIRES_IN_SECONDS / 60 },
+            }),
+          existing ? "magicSignInAddress" : "accountEmailAddress",
         );
       },
     }),
@@ -314,6 +373,6 @@ function withoutCallback(url: string): string {
   return u.toString();
 }
 
-function eqLower(email: string) {
+export function eqLower(email: string) {
   return sql`lower(${schema.user.email}) = lower(${email})`;
 }

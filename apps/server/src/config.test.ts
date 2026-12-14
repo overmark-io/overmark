@@ -2,6 +2,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import pkg from "../package.json" with { type: "json" };
 import { parseEnv } from "./config";
+import { billingEnv, cloudEnv } from "./test/cloud";
 
 const valid = {
   DATABASE_URL: "postgres://overmark:overmark@localhost:5432/overmark",
@@ -181,7 +182,12 @@ describe("parseEnv: accounts and access variables", () => {
     ["false", false],
     ["0", false],
   ])("reads OVERMARK_CLOUD=%s", (value, expected) => {
-    const result = parseEnv({ ...valid, OVERMARK_CLOUD: value, INSTANCE_ADMIN_EMAIL: "a@b.co" });
+    const result = parseEnv({
+      ...valid,
+      ...cloudEnv,
+      OVERMARK_CLOUD: value,
+      INSTANCE_ADMIN_EMAIL: "a@b.co",
+    });
     expect(result.ok && result.config.cloud).toBe(expected);
   });
 
@@ -192,7 +198,7 @@ describe("parseEnv: accounts and access variables", () => {
   });
 
   it("OVERMARK_CLOUD without INSTANCE_ADMIN_EMAIL fails naming it", () => {
-    expect(errorsFor({ ...valid, OVERMARK_CLOUD: "true" })).toEqual([
+    expect(errorsFor({ ...valid, ...cloudEnv, INSTANCE_ADMIN_EMAIL: undefined })).toEqual([
       expect.stringMatching(/^INSTANCE_ADMIN_EMAIL is required when OVERMARK_CLOUD=true/),
     ]);
   });
@@ -203,14 +209,48 @@ describe("parseEnv: accounts and access variables", () => {
     ]);
   });
 
+  it("requires SMTP on cloud and all Polar fields only with billing", () => {
+    expect(errorsFor({ ...valid, ...cloudEnv, SMTP_HOST: undefined })[0]).toMatch(/^SMTP_HOST /);
+    for (const name of Object.keys(billingEnv).filter((k) => k.startsWith("POLAR_"))) {
+      expect(errorsFor({ ...valid, ...billingEnv, [name]: undefined })[0]).toContain(name);
+      expect(errorsFor({ ...valid, [name]: "sandbox" })[0]).toContain(name);
+    }
+  });
+  it("requires a full hex or base64 ledger key even before enabling billing", () => {
+    for (const key of [
+      undefined,
+      "",
+      "ab".repeat(31),
+      Buffer.alloc(31, 255).toString("base64"),
+      "!".repeat(64),
+    ])
+      expect(errorsFor({ ...valid, ...cloudEnv, OVERMARK_TRIAL_LEDGER_KEY: key })).toEqual([
+        expect.stringMatching(/^OVERMARK_TRIAL_LEDGER_KEY /),
+      ]);
+    const digests = [
+      cloudEnv.OVERMARK_TRIAL_LEDGER_KEY,
+      Buffer.from(cloudEnv.OVERMARK_TRIAL_LEDGER_KEY, "hex").toString("base64"),
+      "cd".repeat(32),
+    ].map((key) => {
+      const result = parseEnv({ ...valid, ...billingEnv, OVERMARK_TRIAL_LEDGER_KEY: key });
+      if (!result.ok || !result.config.billing) throw new Error("missing billing");
+      return result.config.billing.trialDigest("email");
+    });
+    expect(digests[0]).toEqual(digests[1]);
+    expect(digests[0]).not.toEqual(digests[2]);
+  });
+
   it("accepts cloud with billing and a named admin", () => {
     const result = parseEnv({
       ...valid,
-      OVERMARK_CLOUD: "true",
-      OVERMARK_BILLING: "true",
+      ...billingEnv,
+
       INSTANCE_ADMIN_EMAIL: "staff@overmark.io",
     });
-    expect(result.ok && result.config).toMatchObject({ cloud: true, billing: true });
+    expect(result.ok && result.config).toMatchObject({
+      cloud: true,
+      billing: { trialDigest: expect.any(Function) },
+    });
   });
 });
 

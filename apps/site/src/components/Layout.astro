@@ -1,6 +1,7 @@
 ---
 import "../styles/page.css";
 import { signal } from "@overmark/shared/tokens";
+import { legalPages } from "../legal-pages";
 import { docs, guide, handSizes, handSources, repo } from "../site";
 import Arrow from "./Arrow.astro";
 import Logo from "./Logo.astro";
@@ -71,6 +72,7 @@ const nav = [
         <nav aria-label="Product"><a href="/self-host">Install</a><a href="/pricing">Pricing</a><a href="/alternatives">Compare tools</a></nav>
         <nav aria-label="Developers"><a href={`${docs}/widget.md`}>Widget guide</a><a href={`${docs}/mcp.md`}>MCP guide</a><a href={`${docs}/api.md`}>REST API</a><a href={`${docs}/webhooks.md`}>Webhooks</a></nav>
         <nav aria-label="Source"><a href={`${repo}/releases`}>Releases</a><a href={repo}>GitHub <Arrow /></a><a href="#top">Back to top ↑</a></nav>
+        {legalPages.length > 0 && <nav aria-label="Legal">{legalPages.map(({slug,label})=><a href={`/${slug}`}>{label}</a>)}</nav>}
         <small><a href={`${guide}/LICENSE`}>Server AGPL-3.0-only</a> · <a href={`${guide}/packages/widget/LICENSE`}>Widget MIT</a></small>
       </div>
     </footer>

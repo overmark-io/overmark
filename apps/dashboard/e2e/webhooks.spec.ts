@@ -268,7 +268,8 @@ test.describe("Integrations: webhooks @cross", () => {
       .click();
     await expect(page.getByRole("row", { name: /Demo receiver/ })).toBeVisible();
     const member = await freshMember(page, state, state.projects.shop.id, "moderator");
-    await member.page.goto(`/p/${state.projects.shop.id}/comments`);
+    // Joining navigates here after the toast. A second navigation can race that one in WebKit.
+    await expect(member.page).toHaveURL(`${state.instance}/p/${state.projects.shop.id}/comments`);
     await expect(member.page.getByRole("navigation", { name: "Project" })).toBeVisible();
     await expect(
       member.page

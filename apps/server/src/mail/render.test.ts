@@ -12,6 +12,7 @@ const EXPIRES = "2026-11-22T10:00:00.000Z";
 const branding: Branding = { brandName: "Acme Studio", color: "#7C3AED", logoUrl: null };
 
 const messages = {
+  "signup-alert": { template: "signup-alert", payload: { url: URL_WITH_TOKEN } },
   "organization-invite": {
     template: "organization-invite",
     payload: {
@@ -33,6 +34,15 @@ const messages = {
       expiresAt: EXPIRES,
     },
   },
+  trial: {
+    template: "trial",
+    payload: {
+      organizationName: "Acme",
+      url: URL_WITH_TOKEN,
+      endsAt: "2026-12-21T00:00:00Z",
+      ended: false,
+    },
+  },
   "verify-email": { template: "verify-email", payload: { url: URL_WITH_TOKEN } },
   "reset-password": { template: "reset-password", payload: { url: URL_WITH_TOKEN } },
   "magic-link": { template: "magic-link", payload: { url: URL_WITH_TOKEN, expiresInMinutes: 10 } },
@@ -46,6 +56,8 @@ const messages = {
 type Queued = (typeof TEMPLATES)[number];
 
 const subjects: Record<Queued, string> = {
+  "signup-alert": "Cloud sign-up limit reached",
+  trial: "The trial for Acme ends soon",
   "organization-invite": "Ada invited you to Acme",
   "project-invite": "Ada invited you to Marketing site",
   "verify-email": "Confirm your email address",
@@ -55,6 +67,8 @@ const subjects: Record<Queued, string> = {
 };
 
 const buttons: Record<Queued, string> = {
+  "signup-alert": "Open instance settings",
+  trial: "View billing",
   "organization-invite": "Accept invite",
   "project-invite": "Accept invite",
   "verify-email": "Confirm email",

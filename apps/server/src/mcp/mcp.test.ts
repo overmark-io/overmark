@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPlans } from "../plans";
 import * as apiKeys from "../services/api-keys";
 import { createOffStorage } from "../storage/off";
+import { billingEnv } from "../test/cloud";
 import { TEST_ORIGIN, TEST_RATE_LIMITS } from "../test/harness";
 import { userCaller } from "../test/helpers";
 import { makePng } from "../test/images";
@@ -125,6 +126,31 @@ describe.skipIf(!reachable)("MCP server", () => {
   afterAll(async () => {
     for (const c of clients) await c.close().catch(() => {});
     await w?.t.close();
+  });
+
+  it("Cloud read-only applies to every MCP mutation without disabling reads", async () => {
+    const cloud = w.t.rebuild({ env: billingEnv });
+    await w.t.db
+      .insert(schema.organizationBilling)
+      .values({ organizationId: w.O1, status: "ended" });
+    try {
+      const client = await connect(w.keys.rw, { via: () => cloud });
+      await ok(client, "get_comment", { commentId: s.rep });
+      for (const [name, args] of [
+        ["reply_to_comment", { body: "Reply" }],
+        ["update_comment_status", { status: "resolved" }],
+        ["assign_comment", { assigneeId: null }],
+      ] as const) {
+        expect(await fails(client, name, { commentId: s.rep, ...args })).toMatchObject({
+          code: "subscription_required",
+          details: { reason: "no_plan" },
+        });
+      }
+    } finally {
+      await w.t.db
+        .delete(schema.organizationBilling)
+        .where(eq(schema.organizationBilling.organizationId, w.O1));
+    }
   });
 
   describe("M1 initialize and tools/list", () => {
