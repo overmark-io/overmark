@@ -63,6 +63,13 @@ export function fakeServer(): FakeServer {
 
 /** Polyfills jsdom lacks: `<dialog>` modality and the Popover API, enough for focus tests. */
 export function installDomPolyfills(): void {
+  // jsdom does not fetch stylesheets. Let React find the auth sheet already loaded.
+  if (!document.querySelector('link[href="/auth.css"]')) {
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = "/auth.css";
+    document.head.append(sheet);
+  }
   const proto = HTMLDialogElement.prototype as HTMLDialogElement & Record<string, unknown>;
   if (!proto.showModal || String(proto.showModal).includes("not implemented")) {
     proto.showModal = function (this: HTMLDialogElement) {

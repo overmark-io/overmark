@@ -8,6 +8,12 @@
 // them; alpha lives only in shadows and the backdrop. Ink is the primary, Overmark blue (`brand`)
 // marks what needs attention.
 
+/** Decorative survey marks only, never a status or a text colour. */
+export const signal = "oklch(0.677 0.208 39)";
+
+/** Light primary in sRGB for email clients and colour inputs that require hex. */
+export const inkHex = "#1F1F21";
+
 const light = {
   background: "oklch(1 0 0)",
   foreground: "oklch(0.24 0.004 286)",
@@ -141,8 +147,9 @@ const HEADER = (consumer: string) =>
 const decls = (pairs: [string, string][], indent: string) =>
   pairs.map(([k, v]) => `${indent}--${k}: ${v};\n`).join("");
 
-/** shadcn's names that only point at another token, declared once in the light block. */
+/** Fixed values and aliases, declared once in the light block. */
 const DASHBOARD_ALIASES: [string, string][] = [
+  ["signal", signal],
   ["card", "var(--background)"],
   ["card-foreground", "var(--foreground)"],
   ["popover-foreground", "var(--foreground)"],
@@ -239,7 +246,7 @@ export function widgetCss(): string {
   const darkBody = `    color-scheme: dark;\n${decls(om(dark, WIDGET_MAP), "    ")}`;
   return [
     HEADER("Imported by index.css after tokens.css."),
-    `.root {\n${decls([...om(light, WIDGET_MAP), ...om(light, WIDGET_PIN_MAP)], "  ")}}\n`,
+    `.root {\n${decls([...om(light, WIDGET_MAP), ...om(light, WIDGET_PIN_MAP), ["om-signal", signal]], "  ")}}\n`,
     `\n@media (prefers-color-scheme: dark) {\n  :host(:not([data-theme="light"])) .root {\n${darkBody}  }\n}\n`,
     `\n:host([data-theme="dark"]) .root {\n${darkBody.replace(/^ {2}/gm, "")}}\n`,
   ].join("");

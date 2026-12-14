@@ -292,7 +292,9 @@ test("N4, N5: the composer counter and the times use tabular numbers", async ({ 
   );
 });
 
-test("the launcher is the mark: the pin shape in the accent, in both themes", async ({ page }) => {
+test("the launcher keeps its pin shape with the new mark on a contrasting ground", async ({
+  page,
+}) => {
   // The launcher needs a project setting the lab tests own, so its rule is read off a probe
   // element inside the widget's root (the stylesheet is the widget's own).
   for (const theme of ["light", "dark"]) {
@@ -308,13 +310,17 @@ test("the launcher is the mark: the pin shape in the accent, in both themes", as
         radius: cs.borderBottomLeftRadius,
         round: cs.borderTopLeftRadius,
         bg: cs.backgroundColor,
+        ink: cs.color,
       };
       b.remove();
       return out;
     });
-    // The pin's blue (`brand`, tokens.ts): pins and the launcher stay Overmark blue while the
-    // primary turned ink.
-    expect(look).toEqual({ radius: "6px", round: "50%", bg: "oklch(0.503 0.169 259)" });
+    expect(look).toEqual({
+      radius: "6px",
+      round: "50%",
+      bg: theme === "dark" ? "oklch(0.192 0.004 286)" : "oklch(1 0 0)",
+      ink: theme === "dark" ? "oklch(0.932 0.003 286)" : "oklch(0.24 0.004 286)",
+    });
   }
   await page.goto("/plain?theme=auto");
 });

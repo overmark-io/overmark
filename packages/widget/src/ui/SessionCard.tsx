@@ -4,7 +4,7 @@ import type { SessionSlice } from "../app/state";
 import { useStore } from "../core/store";
 import * as S from "../core/strings";
 import { useApp } from "./context";
-import { IconAlert, IconClose, IconExternal, IconSignIn, Spinner } from "./icons";
+import { IconAlert, IconClose, IconExternal, Spinner } from "./icons";
 
 // The session card (widget design §4.1): what someone without a working session sees after an
 // explicit trigger. One card per state; `dialog`, non-modal, focus moves into it on open.
@@ -33,15 +33,11 @@ function Card({
       class="card surface"
       role="dialog"
       aria-modal="false"
-      aria-labelledby="om-card-title"
+      aria-label={title}
       tabIndex={-1}
     >
       <span class="grab" aria-hidden="true" />
-      <div class="card-head">
-        <h2 class="card-title" id="om-card-title">
-          {title}
-        </h2>
-      </div>
+      <h2 class="card-title">{title}</h2>
       <button
         type="button"
         class="btn icon-only card-close"
@@ -67,7 +63,7 @@ function SignInButton({ primary }: { primary: boolean }) {
         aria-busy={busy || undefined}
         onClick={() => (busy ? undefined : connector.start())}
       >
-        {busy ? <Spinner /> : <IconSignIn />}
+        {busy && <Spinner />}
         {S.signIn}
       </button>
       {connect.state === "waiting" && (

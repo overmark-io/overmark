@@ -47,7 +47,7 @@ async function addressOf(db: Db, subject: { type: "user" | "guest"; id: string }
 }
 
 function page(c: Context, content: PageContent, status: 200 | 400 | 403 | 413 = 200) {
-  const { html, headers } = renderPage(content);
+  const { html, headers } = renderPage({ ...content, label: "Notifications" });
   // renderPage's `Referrer-Policy: same-origin`, not `no-referrer`: under the latter browsers
   // send `Origin: null` on the form POST, which the same-origin check must refuse.
   return c.body(html, status, headers);

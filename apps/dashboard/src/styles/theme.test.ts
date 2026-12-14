@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { mark } from "@overmark/shared/brand";
 import { dashboardCss } from "@overmark/shared/tokens";
 import { describe, expect, it } from "vitest";
 import { contrast, inSrgb } from "../lib/oklch";
@@ -12,6 +13,13 @@ const css = readFileSync(join(import.meta.dirname, "theme.generated.css"), "utf8
 
 it("theme.generated.css is what packages/shared/src/tokens.ts generates (no hand edits)", () => {
   expect(css).toBe(dashboardCss());
+});
+
+it("the favicon uses the shared mark without inline styles", () => {
+  const svg = readFileSync(join(import.meta.dirname, "../../public/favicon.svg"), "utf8");
+  expect(svg).toContain(`d="${mark.ring}"`);
+  expect(svg).toContain(`d="${mark.pin}"`);
+  expect(svg).not.toMatch(/<style|\sstyle=/);
 });
 
 function block(selector: string): Record<string, string> {
@@ -85,6 +93,7 @@ const TEXT: [string, string][] = [
 // Field borders (`input`) are soft on purpose, about 1.5:1 (owner 2026-12-13): a field is
 // found by its label, placeholder and fill, and hover and focus draw a full-strength edge.
 const NON_TEXT: [string, string][] = [
+  ["signal", "background"],
   ["ring", "background"],
   ["ring", "canvas"],
   ["ring", "popover"],

@@ -1,0 +1,120 @@
+/* Dashboard account routes. */
+@font-face {
+  font-family: Archivo;
+  src: url("/fonts/archivo.woff2") format("woff2");
+  font-weight: 650 750;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/fonts/plex.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+
+.auth {
+  --grid: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --rule: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --step: min(25vw - 8px, 112px);
+  --top: clamp(32px, 16vh, 172px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100dvh;
+  padding: var(--top) 16px 48px;
+  background-color: var(--canvas);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: var(--step) var(--step);
+  background-position: calc(50% + var(--step) / 2) calc(var(--top) + 52px);
+  color: var(--foreground);
+}
+.auth main {
+  width: 100%;
+  max-width: 448px;
+  overflow-wrap: anywhere;
+}
+.auth-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 28px;
+  margin-bottom: 24px;
+}
+.auth .wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    750 24px / 1.15 Archivo,
+    sans-serif;
+  letter-spacing: -0.042em;
+}
+.auth .mark {
+  flex: none;
+  width: 26px;
+  height: 26px;
+}
+.auth-sheet {
+  --gutter: clamp(20px, 6vw, 40px);
+  position: relative;
+  padding: var(--gutter);
+  padding-top: max(36px, var(--gutter));
+  border-top: 1px solid var(--foreground);
+  background: var(--background);
+  outline: 1px solid var(--rule);
+}
+.auth-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 12px;
+  background:
+    linear-gradient(to right, var(--rule) 1px, transparent 1px) var(--gutter) 0 / 10px 6px repeat-x,
+    linear-gradient(to right, var(--rule) 1px, transparent 1px) var(--gutter) 0 / 100px 12px
+    repeat-x;
+}
+.auth h1 {
+  font:
+    650 clamp(32px, 8vw, 40px) / 1.06 Archivo,
+    sans-serif;
+  letter-spacing: -0.044em;
+  text-wrap: balance;
+  margin: 0 0 24px;
+}
+.auth:not(.custom-brand) h1::after {
+  content: "";
+  display: inline-block;
+  width: 0.38em;
+  height: 0.38em;
+  vertical-align: top;
+  margin: 0.05em 0 0 0.18em;
+  border-radius: 50% 50% 50% 0;
+  background: var(--signal);
+}
+.auth-footer {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+@media (max-width: 600px) {
+  .auth {
+    --top: clamp(32px, 10vh, 88px);
+  }
+}
+@media (max-height: 720px) {
+  .auth {
+    --top: 24px;
+    padding-bottom: 24px;
+  }
+}
+@media (pointer: coarse), (max-width: 600px) {
+  .auth [data-slot="button"] {
+    min-height: 44px;
+  }
+  .auth [data-slot="button"]::before {
+    inset-block: 0;
+  }
+}

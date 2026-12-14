@@ -1,3 +1,4 @@
+import { mark } from "@overmark/shared/brand";
 import type { JSX } from "preact";
 
 // One icon set drawn for the widget (widget design §10.2): 16 px, 1.5 px stroke, currentColor,
@@ -79,10 +80,11 @@ export const IconSignOut = () => (
   </Icon>
 );
 
-export const IconSignIn = () => (
-  <Icon>
-    <path d="M9.75 2.75h2.5a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1h-2.5M6.5 11l3-3-3-3M9.25 8H2.5" />
-  </Icon>
+export const BrandMark = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox={mark.viewBox} aria-hidden="true">
+    <path d={mark.ring} fill="currentColor" />
+    <path d={mark.pin} fill="var(--om-signal)" />
+  </svg>
 );
 
 /** Four arrows: move the toolbar. */

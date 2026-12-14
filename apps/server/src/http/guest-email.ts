@@ -58,7 +58,7 @@ export function guestEmailRoutes(app: Hono, deps: GuestEmailDeps) {
     const branding = projectId
       ? await resolveBranding(deps.db, { projectId }, { publicUrl: deps.config.publicUrl })
       : undefined;
-    const { html, headers } = renderPage(content, branding);
+    const { html, headers } = renderPage({ ...content, label: "Notifications" }, branding);
     return c.body(html, status, headers);
   };
 

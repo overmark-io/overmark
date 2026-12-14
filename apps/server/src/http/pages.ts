@@ -1,60 +1,62 @@
 import { createHash } from "node:crypto";
+import { markSvg, wordmark } from "@overmark/shared/brand";
+import { dashboardCss } from "@overmark/shared/tokens";
 import { buttonTextColor } from "../mail/contrast";
-import { type Branding, OVERMARK_BRANDING } from "../services/branding";
+import { type Branding, COLOR_PATTERN, OVERMARK_BRANDING } from "../services/branding";
 
-// Small self-contained HTML pages the server answers with itself, for the emailed links that
-// must not act on a bare GET (review N4) and the widget's sign-in popup (widget design §4.6).
-// No external asset, no framing; one inline style block allowed by its hash, and on the
-// popup's hand-off page one static inline script allowed by its hash. They carry Overmark's
-// default branding, like the account emails, and work on a phone.
-
+const theme = dashboardCss();
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
-/**
- * The dashboard's tokens (dashboard design §9.2, SA10), light and dark. The brand colour stays a
- * parameter: the button uses it, with a text colour picked for contrast.
- */
-function styles(branding: Branding): string {
-  const color = branding.color;
+/** Server-rendered pages use the dashboard palette and system fonts. Only the guest
+ * email form may override the primary button with a customer's brand colour. */
+function pageCss(color?: string): string {
+  const custom = color && COLOR_PATTERN.test(color) ? color : null;
   return [
+    theme,
+    ...(custom
+      ? [
+          `body{--primary:${custom};--primary-foreground:${buttonTextColor(custom)};--primary-hover:color-mix(in oklch,${custom} 88%,black)}`,
+        ]
+      : []),
     "*{box-sizing:border-box}",
-    ":root{color-scheme:light dark;--canvas:#F6F7F9;--bg:#FFFFFF;--bg-2:#F1F2F5;--fg:#16181D;--fg-2:#5B6170;--line:rgb(0 0 0/.08);--field:#7C8292;--accent:#2563EB;--accent-fg:#1D4ED8;--focus:#2563EB;--warn-soft:#FDF3E7;--warn-fg:#7A3A04;--danger-soft:#FDECEC;--danger:#B91C1C;--shadow-1:0 0 0 1px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.05)}",
-    "@media (prefers-color-scheme: dark){:root{--canvas:#121316;--bg:#1B1D22;--bg-2:#24272D;--fg:#F2F3F5;--fg-2:#A8AEBB;--line:#2B2E35;--field:#7F8696;--accent:#2F6BEA;--accent-fg:#8AB4FF;--focus:#8AB4FF;--warn-soft:#2E2416;--warn-fg:#F2A65A;--danger-soft:#3A1F1F;--danger:#FF8F85;--shadow-1:0 0 0 1px rgb(255 255 255/.06)}}",
     "html{-webkit-text-size-adjust:100%}",
-    `body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--canvas);color:var(--fg);font:14px/20px ${FONT};-webkit-font-smoothing:antialiased}`,
-    "main{width:100%;max-width:400px}",
-    ".brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 20px;font-weight:600;font-size:14px;line-height:20px}",
-    ".mark{flex:none;width:18px;height:18px;fill:var(--accent)}",
-    ".card{background:var(--bg);border-radius:12px;box-shadow:var(--shadow-1);padding:24px}",
-    "h1{margin:0 0 12px;font-size:20px;line-height:28px;font-weight:600;letter-spacing:-0.01em;text-wrap:balance}",
+    `body{margin:0;font:14px/20px ${FONT};-webkit-font-smoothing:antialiased}`,
+    ".auth{--grid:color-mix(in srgb,var(--foreground) 6%,transparent);--rule:color-mix(in srgb,var(--foreground) 20%,transparent);--step:min(25vw - 8px,112px);--top:clamp(32px,16vh,172px);display:flex;flex-direction:column;align-items:center;min-height:100dvh;padding:var(--top) 16px 48px;background-color:var(--canvas);background-image:linear-gradient(to right,var(--grid) 1px,transparent 1px),linear-gradient(to bottom,var(--grid) 1px,transparent 1px);background-size:var(--step) var(--step);background-position:calc(50% + var(--step) / 2) calc(var(--top) + 52px);color:var(--foreground)}",
+    ".auth main{width:100%;max-width:448px;overflow-wrap:anywhere}",
+    ".auth-bar{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:28px;margin-bottom:24px}",
+    ".auth .wordmark{display:inline-flex;align-items:center;gap:8px;font:750 24px / 1.15 system-ui,sans-serif;letter-spacing:-0.042em}",
+    ".auth .mark{flex:none;width:26px;height:26px}",
+    ".auth-label{color:var(--muted-foreground);font:500 12px / 1.3 ui-monospace,monospace;text-transform:uppercase;letter-spacing:0.05em}",
+    ".auth-sheet{--gutter:clamp(20px,6vw,40px);position:relative;padding:var(--gutter);padding-top:max(36px,var(--gutter));border-top:1px solid var(--foreground);background:var(--background);outline:1px solid var(--rule)}",
+    '.auth-sheet::before{content:"";position:absolute;inset:0 0 auto;height:12px;background:linear-gradient(to right,var(--rule) 1px,transparent 1px) var(--gutter) 0 / 10px 6px repeat-x,linear-gradient(to right,var(--rule) 1px,transparent 1px) var(--gutter) 0 / 100px 12px repeat-x}',
+    ".auth h1{font:650 clamp(32px,8vw,40px) / 1.06 system-ui,sans-serif;letter-spacing:-0.044em;text-wrap:balance;margin:0 0 24px}",
+    '.overmark h1::after{content:"";display:inline-block;width:0.38em;height:0.38em;vertical-align:top;margin:0.05em 0 0 0.18em;border-radius:50% 50% 50% 0;background:var(--signal)}',
+    "@media (max-width:600px){.auth{--top:clamp(32px,10vh,88px)}}@media (max-height:720px){.auth{--top:24px;padding-bottom:24px}}",
     "p{margin:0 0 12px;text-wrap:pretty}",
-    ".muted{color:var(--fg-2);font-size:13px;line-height:18px}",
-    ".notice{margin:16px 0;padding:12px;border-radius:8px;background:var(--warn-soft);color:var(--fg)}",
-    ".notice strong{color:var(--warn-fg)}",
+    ".muted{color:var(--muted-foreground);font-size:13px;line-height:18px}",
+    ".notice{margin:16px 0;padding:12px;border-radius:8px;background:var(--warn-soft);color:var(--foreground)}",
+    ".notice strong{color:var(--warn-strong)}",
     "form{margin:20px 0 8px}",
     ".continue{margin-top:20px}",
-    `.button{display:flex;align-items:center;justify-content:center;width:100%;height:40px;padding:0 16px;border:0;border-radius:8px;background:${color};color:${buttonTextColor(color)};font:500 14px/20px ${FONT};text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:background-color 120ms,transform 80ms ease-out}`,
-    `.button:hover{background:color-mix(in oklch,${color} 88%,black)}`,
+    `.button{display:flex;align-items:center;justify-content:center;width:100%;height:40px;padding:0 16px;border:0;border-radius:8px;background:var(--primary);color:var(--primary-foreground);font:500 14px/20px ${FONT};text-align:center;text-decoration:none;cursor:pointer;touch-action:manipulation;transition:background-color 120ms,transform 80ms ease-out}`,
+    ".button:hover{background:var(--primary-hover)}",
     ".button:active{transform:scale(.97)}",
-    ".button:focus-visible,.link:focus-visible,.field input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}",
+    ".button:focus-visible,.link:focus-visible,.field input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}",
     "ol{margin:0 0 12px;padding-left:20px}li{margin:0 0 4px}",
-    "footer{margin:16px 4px 0;color:var(--fg-2);font-size:13px}",
-    ".error{margin:16px 0;padding:12px;border-radius:8px;background:var(--danger-soft);color:var(--danger)}",
+    ".auth-sheet > :last-child{margin-bottom:0}",
+    ".error{margin:16px 0;padding:12px;border-radius:8px;background:var(--danger-soft);color:var(--destructive)}",
     ".field{display:block;margin:0 0 16px}",
     ".field span{display:block;margin:0 0 6px;font-weight:500;font-size:13px;line-height:18px}",
-    `.field input{display:block;width:100%;height:40px;padding:0 10px;border:1px solid var(--field);border-radius:8px;background:var(--bg);color:var(--fg);font:16px/20px ${FONT}}`,
-    ".field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in oklch,var(--accent) 22%,transparent)}",
+    `.field input{display:block;width:100%;height:40px;padding:0 10px;border:1px solid var(--input);border-radius:8px;background:var(--background);color:var(--foreground);font:16px/20px ${FONT}}`,
+    ".field input:focus{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in oklch,var(--ring) 22%,transparent)}",
     ".quiet{margin:12px 0 0;text-align:center}",
-    `.link{display:inline-block;min-height:40px;padding:10px 12px;border:0;background:none;color:var(--accent-fg);font:500 13px/18px ${FONT};text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation;border-radius:6px}`,
-    ".divider{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--line)}",
+    `.link{display:inline-block;min-height:40px;padding:10px 12px;border:0;background:none;color:var(--brand);font:500 13px/18px ${FONT};text-decoration:underline;text-underline-offset:3px;cursor:pointer;touch-action:manipulation;border-radius:6px}`,
+    ".divider{margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--border)}",
     ".no-opener{display:none}html.orphan .no-opener{display:block}html.orphan .with-opener{display:none}",
+    "@media (pointer:coarse),(max-width:600px){.button,.link{min-height:44px}}",
     "@media (prefers-reduced-motion: reduce){.button{transition:none}.button:active{transform:none}}",
   ].join("");
 }
-
-/** The pin mark (dashboard design §9.6): the widget's pin shape, drawn inline. */
-const MARK =
-  '<svg class="mark" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 1a8 8 0 0 1 0 16H3a2 2 0 0 1-2-2V9a8 8 0 0 1 8-8z"/></svg>';
 
 const escapeHtml = (value: string) =>
   value.replace(
@@ -101,6 +103,7 @@ export const HANDOFF_SCRIPT =
 export const HANDOFF_SCRIPT_HASH = createHash("sha256").update(HANDOFF_SCRIPT).digest("base64");
 
 export interface PageContent {
+  label?: "Widget" | "Notifications";
   title: string;
   /** Paragraphs; `**bold**` is allowed. */
   body: string[];
@@ -161,7 +164,8 @@ export interface RenderedPage {
 }
 
 export function renderPage(content: PageContent, branding: Branding = OVERMARK_BRANDING) {
-  const css = styles(branding);
+  const overmark = branding.brandName === wordmark.name;
+  const css = pageCss(branding.color === OVERMARK_BRANDING.color ? undefined : branding.color);
   const hash = createHash("sha256").update(css).digest("base64");
   const html = [
     "<!doctype html>",
@@ -178,10 +182,10 @@ export function renderPage(content: PageContent, branding: Branding = OVERMARK_B
         ]
       : []),
     "</head>",
-    "<body>",
+    `<body class="auth${overmark ? " overmark" : ""}">`,
     "<main>",
-    `<p class="brand">${MARK}<span>${escapeHtml(branding.brandName)}</span></p>`,
-    '<div class="card">',
+    `<div class="auth-bar"><span class="wordmark">${overmark ? markSvg() : ""}${escapeHtml(branding.brandName)}</span>${content.label ? `<span class="auth-label">${content.label}</span>` : ""}</div>`,
+    '<div class="auth-sheet">',
     `<h1>${escapeHtml(content.title)}</h1>`,
     ...(content.handoff ? ['<div class="with-opener">'] : []),
     ...content.body.map((p) => `<p>${text(p)}</p>`),

@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button } from "#components/button";
-import { Mark } from "#components/mark";
+import { Mark, Wordmark } from "#components/mark";
 import { NotFound, Skeleton } from "#components/states";
 import { useMe } from "../api/queries/me";
 import { SignedInLayout } from "./SignedInLayout";
@@ -61,14 +61,15 @@ export function BootPending() {
     <div className="flex min-h-dvh bg-canvas" aria-busy="true">
       <span className="sr-only">Loading</span>
       <div className="hidden w-[256px] flex-none flex-col gap-3 p-3 lg:flex">
-        <Skeleton className="h-7 w-2/3" />
+        <Wordmark className="h-7" />
         <Skeleton className="h-[30px] w-full" />
         <Skeleton className="h-4 w-1/3" />
         <Skeleton className="h-[30px] w-full" />
         <Skeleton className="h-[30px] w-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3 bg-background p-4 sm:p-6 lg:my-2 lg:mr-2 lg:rounded-xl lg:p-8 lg:shadow-1">
-        <Skeleton className="h-6 w-48" />
+        <Wordmark className="h-6 lg:hidden" />
+        <Skeleton className="hidden h-6 w-48 lg:block" />
         <Skeleton className="h-14 w-full" />
         <Skeleton className="h-14 w-full" />
         <Skeleton className="h-14 w-5/6" />

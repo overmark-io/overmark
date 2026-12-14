@@ -30,14 +30,8 @@
   outline: none;
 }
 
-.card-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding-right: 28px;
-}
-
 .card-title {
+  padding-right: 28px;
   font-size: 16px;
   line-height: 20px;
   font-weight: 600;
@@ -131,7 +125,7 @@
   flex: none;
 }
 
-.narrow .card-head {
+.narrow .card-title {
   padding-top: 4px;
 }
 

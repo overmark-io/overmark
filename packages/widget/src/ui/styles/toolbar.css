@@ -242,24 +242,21 @@
   line-height: 16px;
 }
 
-/* Launcher (§10.3; restyle design §12.3): the mark, a pin in the accent with the comment glyph,
+/* Launcher (§10.3; restyle design §12.3): the mark on a contrasting ground,
    ringed like the pins because it sits on the page. */
 .launcher {
   position: relative;
-  display: flex;
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
-  align-items: center;
-  justify-content: center;
+  padding: 0;
   border: 0;
   border-radius: 50% 50% 50% 6px;
-  background: var(--om-pin-open);
-  color: var(--om-on-pin);
+  background: var(--om-bg);
   box-shadow: var(--om-pin-ring);
   pointer-events: auto;
-  transition:
-    transform 80ms ease-out,
-    background-color 120ms;
+  transition: transform 80ms ease-out;
 }
 
 .launcher:active {

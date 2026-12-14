@@ -51,7 +51,7 @@ interface Params {
 type Status = 200 | 400 | 403 | 415 | 429;
 
 function page(c: Context, content: PageContent, status: Status = 200) {
-  const { html, headers } = renderPage({ ...content, coop: "unsafe-none" });
+  const { html, headers } = renderPage({ ...content, label: "Widget", coop: "unsafe-none" });
   return c.body(html, status, headers);
 }
 

@@ -1,7 +1,9 @@
+import { inkHex } from "@overmark/shared/tokens";
 import type { BrandingResponse } from "@overmark/shared/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
+import { Mark } from "#components/mark";
 import { Note } from "#components/note";
 import { SettingsSection } from "#components/page-header";
 import { Bar, DirtyFooter, FieldRow } from "#components/settings-rows";
@@ -118,12 +120,8 @@ function BrandingForm({
 
   // What the colour falls back to when this level sets none: the resolved value minus our own.
   const inheritedColor =
-    data.branding.color === null
-      ? data.resolved.color
-      : scope.kind === "project"
-        ? null
-        : "#2563EB";
-  const shownColor = safeColor(color) ?? safeColor(inheritedColor) ?? "#2563EB";
+    data.branding.color === null ? data.resolved.color : scope.kind === "project" ? null : inkHex;
+  const shownColor = safeColor(color) ?? safeColor(inheritedColor) ?? inkHex;
   const project = scope.kind === "project";
   // What the name falls back to: the organization's for a project, Overmark for the organization.
   const inheritedName =
@@ -226,7 +224,7 @@ function BrandingForm({
                   scope.kind === "project" ? (
                     "Empty uses the organization’s colour."
                   ) : (
-                    "Empty uses the default blue."
+                    "Empty uses the default ink colour."
                   )
                 ) : (
                   <Button variant="link" className="text-meta" onClick={() => setColor("")}>
@@ -253,7 +251,7 @@ function BrandingForm({
                     id={id}
                     className="pl-2 font-mono"
                     value={color}
-                    placeholder={inheritedColor ?? "#2563EB"}
+                    placeholder={inheritedColor ?? inkHex}
                     onChange={(e) => setColor(e.target.value.trim())}
                     aria-invalid={errors.color ? true : undefined}
                     aria-describedby={describedBy}
@@ -312,6 +310,7 @@ function Preview({ name, color, logo }: { name: string; color: string; logo: str
           dir="auto"
           title={name}
         >
+          {name === "Overmark" ? <Mark className="mr-1.5 inline-block" /> : null}
           {name}
         </p>
       )}

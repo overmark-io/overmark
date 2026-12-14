@@ -69,7 +69,7 @@ export function config(over: Partial<WidgetConfig["settings"]> = {}): WidgetConf
       capture: { screenshots: true, console: true, maskInputs: true },
       ...over,
     },
-    branding: { brandName: "Overmark", color: "#2563EB", logoUrl: null },
+    branding: { brandName: "Overmark", color: "#1F1F21", logoUrl: null },
   };
 }
 

@@ -326,7 +326,7 @@ export function createOutbox(deps: OutboxDeps): Outbox {
       }
       const branding = await resolveBranding(db, target, { publicUrl: deps.publicUrl });
       brandName = branding.brandName;
-      rendered = await renderEmail(message, branding).catch((error: unknown) => {
+      rendered = await renderEmail(message, branding, deps.publicUrl).catch((error: unknown) => {
         throw new RenderError(describe(error));
       });
     } catch (error) {

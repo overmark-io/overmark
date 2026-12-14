@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { type Db, type DbOrTx, newId, schema } from "@overmark/db";
 import { ApiError, LOGO_LIMITS, type LogoType } from "@overmark/shared";
+import { inkHex } from "@overmark/shared/tokens";
 import type { BrandingLogo } from "@overmark/shared/types";
 import { and, eq, isNull, or, sql } from "drizzle-orm";
 import { recheck } from "../permissions/recheck";
@@ -42,7 +43,7 @@ export interface BrandingView {
 
 export const OVERMARK_BRANDING: Branding = {
   brandName: "Overmark",
-  color: "#2563EB",
+  color: inkHex,
   logoUrl: null,
 };
 

@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./brand": "./src/brand.ts",
     "./page-url": "./src/page-url.ts",
     "./mentions": "./src/mentions.ts",
     "./limits": "./src/limits.ts",

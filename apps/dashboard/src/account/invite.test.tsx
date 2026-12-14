@@ -21,7 +21,7 @@ const LOOKUP = {
     project: { id: "p1", name: "Shop" },
     invitedBy: { name: "Olivia" },
   },
-  branding: { brandName: "Overmark", color: "#2563EB", logoUrl: null },
+  branding: { brandName: "Overmark", color: "#1F1F21", logoUrl: null },
   guestAllowed: false,
   accountExists: false,
   newAccountByName: true,

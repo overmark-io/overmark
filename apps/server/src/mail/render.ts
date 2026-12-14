@@ -4,6 +4,7 @@ import type { Branding } from "../services/branding";
 import { MagicLink, ResetPassword, VerifyEmail } from "./templates/account";
 import { GuestEmailConfirm } from "./templates/guest-email";
 import { OrganizationInvite, ProjectInvite } from "./templates/invite";
+import { MailOrigin } from "./templates/layout";
 import { Notification, notificationSubject } from "./templates/notification";
 import type { EmailMessage } from "./types";
 
@@ -80,8 +81,15 @@ const TEXT_OPTIONS = {
 export async function renderEmail(
   message: EmailMessage,
   branding: Branding,
+  publicUrl?: string,
 ): Promise<RenderedEmail> {
-  const { subject, el } = build(message, branding);
+  const { subject, el: template } = build(message, branding);
+  // Dashboard previews use relative URLs; outgoing mail needs an absolute URL.
+  const el = createElement(
+    MailOrigin,
+    { value: publicUrl ? new URL(publicUrl).origin : "" },
+    template,
+  );
   const [html, text] = await Promise.all([
     render(el),
     render(el, { plainText: true, htmlToTextOptions: TEXT_OPTIONS }),

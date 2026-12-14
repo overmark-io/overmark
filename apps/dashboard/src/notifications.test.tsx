@@ -178,7 +178,7 @@ describe("logo field helpers", () => {
 
 const BRANDING: BrandingResponse = {
   branding: { brandName: null, color: null, logoUrl: null, logo: null },
-  resolved: { brandName: "Acme", color: "#2563EB", logoUrl: null },
+  resolved: { brandName: "Acme", color: "#1F1F21", logoUrl: null },
 };
 
 const orgMe = () =>
@@ -286,7 +286,7 @@ describe("branding: logo", () => {
     server.on("GET", "/api/v1/projects/p1/branding", () => ({
       body: {
         branding: { brandName: "Shop Co", color: null, logoUrl: null, logo: null },
-        resolved: { brandName: "Shop Co", color: "#2563EB", logoUrl: null },
+        resolved: { brandName: "Shop Co", color: "#1F1F21", logoUrl: null },
       },
     }));
     server.on("PUT", "/api/v1/projects/p1/branding", ({ body }) => ({
@@ -297,7 +297,7 @@ describe("branding: logo", () => {
           logoUrl: null,
           logo: null,
         },
-        resolved: { brandName: "Acme", color: "#2563EB", logoUrl: null },
+        resolved: { brandName: "Acme", color: "#1F1F21", logoUrl: null },
       },
     }));
     renderAt("/p/p1/settings");

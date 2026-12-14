@@ -162,7 +162,7 @@ describe("project Install and Settings", () => {
     server.on("GET", "/api/v1/projects/p1/branding", () => ({
       body: {
         branding: { brandName: null, color: null, logoUrl: null },
-        resolved: { brandName: "Overmark", color: "#2563EB", logoUrl: null },
+        resolved: { brandName: "Overmark", color: "#1F1F21", logoUrl: null },
       },
     }));
     renderAt("/p/p1/settings");

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DigestModel } from "../notifications/digest-model";
-import type { Branding } from "../services/branding";
+import { type Branding, OVERMARK_BRANDING } from "../services/branding";
 import { buttonTextColor } from "./contrast";
 import { renderEmail, TEMPLATES } from "./render";
 import { SAMPLES } from "./samples";
@@ -72,6 +72,19 @@ function buttonAnchor(html: string, label: string): string {
 
 const escapedUrl = URL_WITH_TOKEN.replace(/&/g, "&amp;");
 
+it("outgoing account mail uses the instance mark only in the header", async () => {
+  const { html, text } = await renderEmail(
+    messages["magic-link"],
+    OVERMARK_BRANDING,
+    "https://feedback.example.com",
+  );
+  expect(
+    html.match(/<img [^>]*src="https:\/\/feedback\.example\.com\/overmark\.png"/g),
+  ).toHaveLength(1);
+  expect(html.match(/<img /g)).toHaveLength(1);
+  expect(text).not.toContain("overmark.png");
+});
+
 describe.each(TEMPLATES)("template %s", (template) => {
   const message = messages[template];
 
@@ -82,6 +95,7 @@ describe.each(TEMPLATES)("template %s", (template) => {
     expect(button).toContain(`color:${buttonTextColor(branding.color)}`);
     expect(html).toContain(`background-color:${branding.color}`);
     expect(html).toContain("Acme Studio");
+    expect(html).not.toContain("<img ");
     expect(html).toMatch(/<a href="https:\/\/overmark\.io"[^>]*>Powered by Overmark<\/a>/);
     // The link also appears as text under the button.
     expect(html).toContain(`>${escapedUrl}</a>`);
@@ -189,6 +203,7 @@ describe("notification emails", () => {
     const { html, text, subject: got } = await renderEmail(notification(id), branding);
     expect(got).toBe(subject);
     expect(html).toContain("Acme Studio");
+    expect(html).not.toContain("<img ");
     expect(html).toContain(`background-color:${branding.color}`);
     expect(html).toMatch(/<a href="https:\/\/overmark\.io"[^>]*>Powered by Overmark<\/a>/);
     expect(html).toMatch(
@@ -208,7 +223,7 @@ describe("notification emails", () => {
   });
 
   it("a new comment with a screenshot says so and embeds no image", async () => {
-    const { html } = await renderEmail(notification("notification-new-comment"), branding);
+    const { html } = await renderEmail(notification("notification-new-comment"), OVERMARK_BRANDING);
     expect(html).toContain("Has a screenshot");
     expect(html.match(/<img /g) ?? []).toHaveLength(0);
   });

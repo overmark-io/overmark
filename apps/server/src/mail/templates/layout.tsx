@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { wordmark } from "@overmark/shared/brand";
+import { type CSSProperties, createContext, type ReactNode, useContext } from "react";
 import type { Branding } from "../../services/branding";
 import { buttonTextColor, linkColor, needsOutline } from "../contrast";
 
@@ -6,6 +7,23 @@ import { buttonTextColor, linkColor, needsOutline } from "../contrast";
 // Table markup and inline styles because that is what email clients render reliably.
 
 export const OVERMARK_URL = "https://overmark.io";
+
+/** A self-hosted PNG for clients without SVG support. Text remains if images are blocked. */
+export const MailOrigin = createContext("");
+
+function EmailMark({ size }: { size: number }) {
+  const origin = useContext(MailOrigin);
+  return (
+    <img
+      data-skip-in-text="true"
+      src={`${origin}/overmark.png`}
+      alt=""
+      width={size}
+      height={size}
+      style={{ verticalAlign: "middle" }}
+    />
+  );
+}
 
 const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const TEXT = "#111827";
@@ -63,7 +81,7 @@ export function EmailLayout({
                   <tbody>
                     <tr>
                       <td style={{ padding: "0 8px 20px" }}>
-                        <Brand branding={branding} />
+                        <Brand branding={branding} showMark={!footer} />
                       </td>
                     </tr>
                     <tr>
@@ -128,7 +146,7 @@ function FooterRow({ footer }: { footer: EmailFooter }) {
   );
 }
 
-function Brand({ branding }: { branding: Branding }) {
+function Brand({ branding, showMark }: { branding: Branding; showMark: boolean }) {
   if (branding.logoUrl) {
     // Fits inside 200×40 keeping its aspect ratio: a square mark is 40 tall, a wide wordmark
     // 200 wide. Both dimensions auto with max limits, because a fixed height plus a max width
@@ -154,6 +172,11 @@ function Brand({ branding }: { branding: Branding }) {
   }
   return (
     <span style={{ fontSize: 20, lineHeight: "28px", fontWeight: 700, color: TEXT }}>
+      {showMark && branding.brandName === wordmark.name ? (
+        <>
+          <EmailMark size={22} />{" "}
+        </>
+      ) : null}
       {branding.brandName}
     </span>
   );

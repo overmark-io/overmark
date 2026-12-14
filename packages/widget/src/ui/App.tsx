@@ -1,7 +1,7 @@
 import { useStore } from "../core/store";
 import * as S from "../core/strings";
 import { AppContext, type AppContextValue, useApp } from "./context";
-import { IconComment, Spinner } from "./icons";
+import { BrandMark, Spinner } from "./icons";
 import { Launcher } from "./Launcher";
 import { SessionCard } from "./SessionCard";
 import { Toast } from "./Toast";
@@ -28,7 +28,7 @@ function Dock() {
       {ui.shown && status === "loading" && !deadInvite && (
         <div class="toolbar surface" aria-busy="true">
           <span class="toolbar-skeleton">
-            <IconComment />
+            <BrandMark />
             {S.loading}
             <Spinner />
           </span>

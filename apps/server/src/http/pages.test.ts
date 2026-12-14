@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { markSvg } from "@overmark/shared/brand";
+import { dashboardCss } from "@overmark/shared/tokens";
 import { describe, expect, it } from "vitest";
 import { renderPage } from "./pages";
 
@@ -11,20 +14,26 @@ describe("server pages", () => {
     quietLink: { href: "https://o.test/forgot-password", label: "Forgot password?" },
   });
 
-  it("light and dark tokens, the pin mark, and the brand colour on the button", () => {
-    expect(page.html).toContain("color-scheme:light dark");
-    expect(page.html).toContain("@media (prefers-color-scheme: dark)");
-    expect(page.html).toContain("--canvas:#F6F7F9");
-    expect(page.html).toContain("--canvas:#121316");
-    expect(page.html).toMatch(/<svg class="mark"[^>]*aria-hidden="true"/);
-    expect(page.html).toContain("background:#2563EB");
+  it("shares the dashboard theme and mark, preserving guest button colours", () => {
+    expect(page.html).toContain(dashboardCss());
+    expect(page.html).toContain(markSvg());
+    const guest = renderPage(
+      { title: "Confirm", body: [] },
+      { brandName: "Acme", color: "#ffcc00", logoUrl: null },
+    );
+    expect(guest.html).toContain("--primary:#ffcc00;--primary-foreground:#111827");
+    expect(guest.html).not.toContain(markSvg());
+    expect(guest.html).toContain('<body class="auth">');
   });
 
   it("the style block is allowed by its hash, nothing inline otherwise", () => {
     const css = /<style>([^<]*)<\/style>/.exec(page.html)?.[1] ?? "";
-    const { createHash } = require("node:crypto") as typeof import("node:crypto");
+    expect(page.html.match(/<style>/g)).toHaveLength(1);
+    expect(page.html).not.toMatch(/<link|<img|@font-face|url\(/i);
     const hash = createHash("sha256").update(css).digest("base64");
-    expect(page.headers["Content-Security-Policy"]).toContain(`style-src 'sha256-${hash}'`);
+    expect(page.headers["Content-Security-Policy"]).toBe(
+      `default-src 'none'; style-src 'sha256-${hash}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`,
+    );
     expect(page.html).not.toMatch(/\sstyle="/);
   });
 
