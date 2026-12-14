@@ -4,9 +4,8 @@ Coolify deploys Overmark from this repository using
 [`docker-compose.coolify.yml`](../docker-compose.coolify.yml). Coolify generates the database
 password, the auth secret and the public URL, so there are no environment variables to fill in.
 
-> **Status:** the image `ghcr.io/overmark-io/overmark` is **not published yet**, so a deploy
-> fails at the image pull until the first release is tagged. This guide describes the setup for
-> once it is.
+> [v0.1.0](https://github.com/overmark-io/overmark/releases/tag/v0.1.0) is available as a public Docker image
+> for amd64 and arm64: `ghcr.io/overmark-io/overmark:v0.1.0` (also `:latest`).
 
 ## Steps
 

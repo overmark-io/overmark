@@ -1,0 +1,58 @@
+---
+import { checked, checkedDate, comparisons, type Facts, labels, overmark } from "../comparisons";
+import Arrow from "../components/Arrow.astro";
+import Layout from "../components/Layout.astro";
+import Sources from "../components/Sources.astro";
+import { repo, version } from "../site";
+
+const entries = [
+  {
+    partial: false,
+    slug: "overmark",
+    name: "Overmark",
+    facts: overmark,
+    sources: [`${repo}/releases/tag/v${version}`],
+  },
+  ...comparisons,
+];
+const keys = Object.keys(labels) as (keyof Facts)[];
+---
+<Layout title="Website Feedback Tools Compared — Overmark" description="Compare visual feedback tools by hosting, client access, recording, integrations and pricing. Find the right fit for your website review process.">
+  <section class="grid band"><div class="wrap lead">
+    <span class="mono">Alternatives</span>
+    <h1>Website feedback tools <span class="selection">compared</span></h1>
+    <p>Start with what you need to see when a client says something broke. A screenshot can show a broken layout. It won’t show the steps that led there.</p>
+    <small>Public plan review by Overmark · Checked on <time datetime={checked}>{checkedDate}</time></small>
+  </div></section>
+  <section class="paper"><div class="wrap sheet">
+    <div class="copy"><h2>What do you need to capture?</h2><p>A tool can support more than one of these.</p></div>
+    <dl class="facts">
+      <div><dt>A comment on the exact element</dt><dd>Start with the <a href="#overmark">pinned comment workflow</a>. A selector helps the developer find the element again.</dd></div>
+      <div><dt>A video the client records</dt><dd>Compare <a href="#bugherd">BugHerd</a>, <a href="#feedbucket">Feedbucket</a>, <a href="#ruttl">Ruttl</a>, <a href="#userback">Userback</a> and <a href="#usersnap">Usersnap</a>. <a href="#openreplay">OpenReplay</a> offers a separate extension, Spot.</dd></div>
+      <div><dt>What happened before the report</dt><dd>Session replay starts on <a href="#bugherd">BugHerd Premium</a>, <a href="#marker-io">Marker.io Team</a> and <a href="#userback">Userback Business</a>. <a href="#openreplay">OpenReplay</a> specializes in replay.</dd></div>
+      <div><dt>I need to run it myself</dt><dd>Compare <a href="#overmark">self-hosted feedback</a> with <a href="#openreplay">on-premises replay</a>. Private cloud and custom domains alone don’t tell you who runs the software.</dd></div>
+    </dl>
+  </div></section>
+  <section class="wrap sheet">
+    <div class="copy">
+      <h2>Compare the trade-offs</h2>
+      <nav class="jumps" aria-label="Tools">{entries.map(item=><a href={`#${item.slug}`}>{item.name}</a>)}</nav>
+    </div>
+    <div class="prose">
+      {entries.map(({name,slug,sources,facts,partial})=><section id={slug}>
+        {slug==='openreplay' && <div class="mono">Adjacent tool · Session replay</div>}
+        <h3>{name}</h3>
+        {partial && <p>Partly verified. We couldn’t confirm several plan details.</p>}
+        <dl class="index">{keys.map(key=><div><dt>{labels[key]}</dt><dd>{facts[key]}</dd></div>)}</dl>
+        <Sources sources={sources}/>
+        <a href={slug==='overmark'?'/self-host':`/vs/${slug}`} class="link">{slug==='overmark'?'Self-host Overmark':`Compare Overmark and ${name}`} <Arrow /></a>
+      </section>)}
+    </div>
+  </section>
+  <section class="paper"><div class="wrap sheet">
+    <h2>How we checked</h2>
+    <div class="prose"><p>We read the vendors' public plan pages. We didn't buy or test any of these plans. “Not verified” means we couldn’t confirm a detail. We’ve kept each vendor’s currency and billing terms. A reviewer isn’t always a paid member.</p>
+      <p><a href={`${repo}/issues/new`}>Report a correction</a> or <a href="/#review">try the example comment</a>.</p>
+    </div>
+  </div></section>
+</Layout>

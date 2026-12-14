@@ -1,0 +1,62 @@
+---
+import Arrow from "../components/Arrow.astro";
+import Code from "../components/Code.astro";
+import Layout from "../components/Layout.astro";
+import { docs, guide, repo, version, widget } from "../site";
+
+const install = `mkdir overmark && cd overmark
+curl -fsSLO https://raw.githubusercontent.com/overmark-io/overmark/v${version}/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/overmark-io/overmark/v${version}/Caddyfile
+curl -fsSLO https://raw.githubusercontent.com/overmark-io/overmark/v${version}/install.sh
+sh install.sh --version v${version}
+docker compose up -d`;
+---
+<Layout title="Self-Hosted Website Feedback Tool — Overmark" description="Run Overmark with Docker Compose or Coolify and Postgres. Choose local or S3-compatible screenshot storage and follow the setup guide.">
+  <section class="grid band"><div class="wrap lead">
+    <a class="mono" href={`${repo}/releases/tag/v${version}`}>Self-host · v{version}</a>
+    <h1>Run Overmark on <span class="selection">your</span> server.</h1>
+    <p>You need a hostname, one app container and Postgres 15 or newer. The app serves the dashboard, API and widget.</p>
+  </div></section>
+  <div class="wrap sheet">
+    <nav aria-label="Install steps" class="jumps">
+      <a href="#compose">Docker Compose</a><a href="#coolify">Coolify</a><a href="#sign-in">First sign-in</a><a href="#operations">Backups and upgrades</a>
+    </nav>
+    <div class="prose">
+      <section>
+        <h2><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15 14H1ZM8 6v4m0 1v1"/></svg> Protect the first sign-in.</h2>
+        <p>Restrict access until you’ve created the admin account. Without email verification, someone who gets there first could take control of your instance. Choose one of the two install paths below.</p>
+      </section>
+      <section id="compose">
+        <h2>Docker Compose</h2>
+        <p>Point your domain at the server. You’ll need Docker Engine, Compose v2.24 or newer and ports 80 and 443 open. Caddy handles HTTPS. The installer asks for your domain and admin email.</p>
+        <Code label={`Shell · v${version}`} text={install} />
+        <a class="link" href="#sign-in">Continue to first sign-in ↓</a>
+      </section>
+      <section id="coolify">
+        <h2>Coolify</h2>
+        <p>Add <a href={repo}>{repo}</a> as a public repository. Choose Docker Compose and set the location to <code>/docker-compose.coolify.yml</code>.</p>
+        <p>Set the domain on the <code>overmark</code> service with internal port 3000. Coolify generates the secrets. Set <code>OVERMARK_VERSION</code> to <code>v{version}</code> and deploy.</p>
+        <a href={`${docs}/COOLIFY.md`} class="link">Coolify guide <Arrow /></a>
+      </section>
+      <section id="sign-in">
+        <h2>Sign up immediately.</h2>
+        <p>Open your domain and register the admin email you chose. If you configured SMTP, confirm the address in your email. Check <code>/api/health</code> before inviting anyone.</p>
+      </section>
+      <section>
+        <h2>Add your first site.</h2>
+        <p>Create a project, allow its domain and copy the script from Install. Replace the sample below with your own tag.</p>
+        <Code label="HTML · example" text={widget}/>
+        <p>Open the site and press <kbd>Alt+Shift+O</kbd>. Check your <a href={`${docs}/widget.md`}>content security policy and screenshot masking settings</a>.</p>
+      </section>
+    </div>
+  </div>
+  <section class="paper"><div class="wrap sheet">
+    <h2 id="operations">Backups and upgrades</h2>
+    <div><dl class="facts">
+      <div><dt>What to back up</dt><dd>Comments live in Postgres. Screenshots live on a volume or in an S3-compatible bucket. Back up both and keep your configuration safe.</dd></div>
+      <div><dt>Before an upgrade</dt><dd>Take a backup first. The app runs migrations at startup.</dd></div>
+      <div><dt>Do I need email?</dt><dd>You can share invite links without SMTP. Notifications and password resets need mail delivery.</dd></div>
+      <div><dt>What can leave my server?</dt><dd>Email, external storage, webhooks and connected agents can send data elsewhere. Review each connection.</dd></div>
+    </dl><a class="primary" href={`${guide}/SELF-HOSTING.md`}>Read the operations guide <Arrow /></a></div>
+  </div></section>
+</Layout>

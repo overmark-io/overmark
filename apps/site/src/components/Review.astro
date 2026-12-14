@@ -1,0 +1,89 @@
+---
+import { agentReply, seeds } from "../demo/sample";
+import { demoStyles } from "../demo/tokens";
+import { docs, handSizes, handSources } from "../site";
+import Arrow from "./Arrow.astro";
+import Reply from "./Reply.astro";
+import "../styles/review.css";
+---
+<style is:inline set:html={demoStyles}></style>
+<section id="review" class="grid" data-pick>
+  <div class="ruler"></div>
+  <img id="hand" data-pick fetchpriority="high" src="/hand.webp" srcset={handSources} sizes={handSizes} width="1536" height="1024" alt="A wireframe hand pointing at the word here" />
+  <div class="wrap stage">
+    <h1 id="title" data-pick>Comment<br/>right <span id="here" class="marked" data-pick>here.</span></h1>
+    <div class="hero-copy">
+      <p id="intro" data-pick>Collect feedback and bug reports on your website. Add one script tag and reviewers can pin comments to any element.</p>
+      <div class="actions">
+        <button id="start" class="primary" type="button" data-waiting><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.4 2.4 17 8.7l-6 1.85L8.7 17Z"/><path d="m11 10.5 5.9 6.2"/></svg>Place a pin</button>
+        <a href="/self-host" class="install">Self-host for free <Arrow /></a>
+      </div>
+      <small>Demo only. Your comments stay in this tab.</small>
+    </div>
+  </div>
+  <div class="wrap measure mono" data-waiting>
+    <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v9H2zM5 15h6"/></svg>Viewport <span id="size"></span></span>
+    <button id="toggle" type="button"></button>
+  </div>
+</section>
+<section id="inbox" data-pick>
+  <div class="wrap split">
+    <div class="copy">
+      <h2 data-pick id="which">Which part <br/>of the page?</h2>
+      <p id="context" data-pick>Open a thread in your inbox to see the element’s selector and the reviewer’s viewport. Reply here or on the page.</p>
+      <p id="agent" data-pick>Connect a coding agent over <a href={`${docs}/mcp.md`}>MCP</a> to read the same report and post a reply. Pin 1 shows a scripted example.</p>
+      <button type="button" id="reset" class="mono" hidden>Reset demo</button>
+    </div>
+    <section class="app product" aria-label="Demo inbox">
+      <aside>
+        <h3>Inbox</h3>
+        <div class="tabs" hidden>
+          <button type="button" aria-pressed="true" data-filter="mine">Mine</button>
+          <button type="button" aria-pressed="false" data-filter="following">Following</button>
+          <button type="button" aria-pressed="false" data-filter="mentions">Mentions</button>
+        </div>
+        <div class="empty" aria-live="polite" hidden></div>
+        <div id="threads"></div>
+      </aside>
+      <article>
+        <div class="bar">
+          <button class="back" type="button" hidden>← Inbox</button>
+          <span class="status"><i></i>Open</span>
+          <button type="button" id="resolve" hidden>Resolve</button>
+          <a id="onpage" href="#review">Open on site <Arrow /></a>
+        </div>
+        <div class="content">
+          <div class="path">Overmark <span>/</span> Home<button type="button" id="follow" hidden>Follow</button></div>
+          <div id="conversation">
+            <div class="message"><div class="author">You</div><div>{seeds[0].text}</div></div>
+            <div class="message"><div class="author agent">Agent <em>API key</em></div><div>{agentReply}</div></div>
+          </div>
+          <dl><div><dt>Selector</dt><dd id="selector">span#here</dd></div><div hidden id="dimensions"><dt>Viewport</dt><dd id="viewport"></dd></div></dl>
+        </div>
+        <Reply where="in inbox" />
+      </article>
+    </section>
+  </div>
+</section>
+<section id="marks" aria-label="Comment pins"></section>
+<div class="outline" hidden aria-hidden="true"><span></span></div>
+<div class="picker" hidden><span>Choose an element</span><button type="button">Cancel</button></div>
+<div id="stem" hidden></div>
+<div class="product root" id="popover" hidden role="dialog" aria-label="Demo thread">
+  <div class="bar">
+    <span class="status"><i></i>Open</span>
+    <a id="see" href="#inbox">View in inbox <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10l-4-4M13 8l-4 4"/></svg></a>
+    <button id="close" type="button" aria-label="Close thread"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+  </div>
+  <div id="widget"></div>
+  <Reply where="on page" />
+</div>
+<dialog class="product root" id="composer" aria-label="Demo comment">
+  <form method="dialog">
+    <label for="draft">New comment</label><code id="chosen"></code>
+    <textarea id="draft" placeholder="Leave a comment…" rows="3" maxlength="10000" required></textarea>
+    <div><button type="button">Cancel</button><button type="submit" class="submit" disabled>Comment</button></div>
+  </form>
+</dialog>
+<div id="notice" class="sr" role="status"></div>
+<script src="../demo/review.ts"></script>

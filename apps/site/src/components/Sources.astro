@@ -1,0 +1,17 @@
+---
+import { checked, checkedDate } from "../comparisons";
+
+interface Props {
+  sources: string[];
+}
+const {sources}=Astro.props;
+---
+<div class="sources">
+  {sources.map(url=>{
+    const source=new URL(url);
+    const name=source.hostname.replace(/^www\./,'');
+    const context=source.hash.slice(1)||source.pathname.split('/').filter(Boolean).pop()||'overview';
+    return <a href={url}>{name}{sources.length>1 ? ` · ${context}`:''}</a>
+  })}
+  <span>Checked on <time datetime={checked}>{checkedDate}</time></span>
+</div>

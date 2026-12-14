@@ -1,0 +1,32 @@
+---
+import Arrow from "../components/Arrow.astro";
+import Layout from "../components/Layout.astro";
+import Ledger from "../components/Ledger.astro";
+import { guide } from "../site";
+---
+<Layout title="Overmark Pricing: Free Self-Hosting and Cloud Plans" description="Self-host Overmark without a software fee. See what you’ll need to run it, what’s included and the status of the planned hosted service.">
+  <section class="grid band"><div class="wrap lead">
+    <span class="mono">Pricing</span>
+    <h1>What does Overmark <span class="selection">cost?</span></h1>
+    <p>There’s no software fee to run Overmark yourself. You pay for the server and storage.</p>
+  </div></section>
+  <section class="wrap sheet">
+    <div class="copy"><h2>Hosting plans</h2><p>Self-host today. Overmark Cloud isn’t available yet.</p>
+      <a class="primary" href="/self-host">See install steps <Arrow /></a>
+    </div>
+    <Ledger />
+  </section>
+  <section class="paper"><div class="wrap sheet">
+    <h2>What’s included?</h2>
+    <dl class="facts">
+      <div><dt>Projects and reviewers</dt><dd>Invite people by project and give each person a role. Self-hosted Overmark has no plan limits. On Cloud, choose by project count and screenshot storage.</dd></div>
+      <div><dt>Reports</dt><dd>Pin comments to a page, review screenshots and reply in the inbox. A thread can have multiple replies.</dd></div>
+      <div><dt>Automation</dt><dd>Connect a coding agent over MCP, use the REST API or send signed webhooks. API rate limits still apply.</dd></div>
+      <div><dt>Your part when self-hosting</dt><dd>You handle upgrades and backups. Email needs an SMTP server. <a href="/self-host#operations">What to back up</a></dd></div>
+    </dl>
+  </div></section>
+  <section class="wrap sheet">
+    <h2>Can I embed it on a client site?</h2>
+    <div class="prose"><p>Yes. The widget and shared package use the <a href={`${guide}/packages/widget/LICENSE`}>MIT license</a>. The server, dashboard and database packages use <a href={`${guide}/LICENSE`}>AGPL-3.0-only</a>.</p><a class="link" href="/self-host">Read the install guide <Arrow /></a></div>
+  </section>
+</Layout>

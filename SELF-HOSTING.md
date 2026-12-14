@@ -3,9 +3,8 @@
 Overmark runs as one app container plus Postgres and needs one hostname. Docker is how you
 deploy it. For local development you don't need Docker; see [Local development](#local-development).
 
-> **Status:** the image `ghcr.io/overmark-io/overmark` is **not published yet**. Until the first
-> release is tagged, build it yourself from a checkout:
-> `docker build -f docker/Dockerfile -t ghcr.io/overmark-io/overmark:latest .`
+> [v0.1.0](https://github.com/overmark-io/overmark/releases/tag/v0.1.0) is available as a public Docker image
+> for amd64 and arm64: `ghcr.io/overmark-io/overmark:v0.1.0` (also `:latest`).
 
 - [Plain Docker](#plain-docker) (this page): Docker Compose with Caddy for automatic HTTPS.
 - [Coolify](docs/COOLIFY.md): deploy straight from this repository; Coolify generates the secrets.

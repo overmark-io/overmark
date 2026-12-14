@@ -1,0 +1,60 @@
+---
+import type { InferGetStaticPropsType } from "astro";
+import { comparisons, type Facts, labels, overmark } from "../../comparisons";
+import Arrow from "../../components/Arrow.astro";
+import Layout from "../../components/Layout.astro";
+import Sources from "../../components/Sources.astro";
+import { seeds } from "../../demo/sample";
+export function getStaticPaths() {
+  return comparisons.map((item) => ({ params: { competitor: item.slug }, props: item }));
+}
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { name, title, description, lead, sources, question, example, stay, facts } = Astro.props;
+const keys = Object.keys(labels) as (keyof Facts)[];
+---
+<Layout noindex={Astro.props.partial} title={title} description={description}>
+  <section class="grid band"><div class="wrap lead">
+    <a class="mono" href="/alternatives">← Compare tools</a>
+    <h1>Overmark vs {name}</h1>
+    <p>{lead}</p>
+    <small>Public plan review by Overmark</small>
+    <Sources sources={sources}/>
+  </div></section>
+  <section class="wrap sheet">
+    <h2>Who runs the <span class="selection">server?</span></h2>
+    <div class="prose"><p>With Overmark you operate the app and Postgres. You choose where screenshots go and handle upgrades yourself.</p>
+      <p><b>{name}</b> · {facts.hosting}</p>
+    </div>
+  </section>
+  <section class="paper"><div class="wrap sheet">
+    <div class="copy">
+      <h2>{question}</h2>
+      <div class="example"><span class="mono">Example · Pin 1</span><p>“{seeds[0].text}”</p></div>
+      <a href="/#review" class="link">Try the example <Arrow /></a>
+    </div>
+    <div class="prose">
+      <h3>Overmark</h3><p>Click the word “here” to start a thread. In Overmark, you can see the selector and viewport in the inbox, review a screenshot if the reporter attached one and reply over MCP or on the page.</p>
+      <h3>{name}</h3><p>{example}</p>
+    </div>
+  </div></section>
+  <section class="wrap lead">
+    <h2>What the plans cover</h2>
+    <table>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Overmark</th><th scope="col">{name}</th></tr></thead>
+      <tbody>{keys.map(key=><tr>
+        <th scope="row">{labels[key]}</th><td><b class="column-name" aria-hidden="true">Overmark</b>{overmark[key]}</td>
+        <td><b class="column-name" aria-hidden="true">{name}</b>{facts[key]}</td>
+      </tr>)}</tbody>
+    </table>
+    <Sources sources={sources}/>
+    <small>Prices use each vendor’s billing terms. “Not verified” means we couldn’t confirm the detail, not that it’s missing.</small>
+  </section>
+  <section class="paper"><div class="wrap sheet">
+    <h2>When to stay with {name}</h2>
+    <div class="prose">
+      <p>{stay}</p>
+      <p>If you want to manage the database and screenshots, read the <a href="/self-host">self-hosting guide</a>.</p>
+      <a href="/alternatives" class="link">Compare all tools <Arrow /></a>
+    </div>
+  </div></section>
+</Layout>

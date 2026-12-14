@@ -1,4 +1,4 @@
-# Overmark
+# <img src="apps/dashboard/public/favicon.svg" alt="" width="32" height="32"> Overmark
 
 Open-source, self-hosted visual feedback and bug reporting for websites.
 
@@ -7,8 +7,8 @@ comment. Overmark saves it with a screenshot, the element's selector, the page U
 and recent console errors, in your own Postgres. You read and answer it as a pin on the page, in a
 dashboard, or through a coding agent over MCP.
 
-Status: early development. No release has been tagged yet, so for now you build the Docker image
-yourself (see [SELF-HOSTING.md](SELF-HOSTING.md)).
+[v0.1.0](https://github.com/overmark-io/overmark/releases/tag/v0.1.0) is available as a public Docker image
+for amd64 and arm64: `ghcr.io/overmark-io/overmark:v0.1.0` (also `:latest`). See [SELF-HOSTING.md](SELF-HOSTING.md).
 
 https://overmark.io
 

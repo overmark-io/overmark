@@ -18,3 +18,4 @@ docs
 *.md
 !apps/**/*.md
 !packages/**/*.md
+apps/site

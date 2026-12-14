@@ -1,0 +1,115 @@
+---
+import Arrow from "../components/Arrow.astro";
+import Code from "../components/Code.astro";
+import Layout from "../components/Layout.astro";
+import Ledger from "../components/Ledger.astro";
+import Review from "../components/Review.astro";
+import { agentReply } from "../demo/sample";
+import { docs, guide, repo, version, widget } from "../site";
+
+const faq = [
+  [
+    "Do guests need an account?",
+    "Projects start as invite-only. If you switch to Anyone, guests can leave a comment with just a name. Email is optional.",
+  ],
+  [
+    "What if the page changes?",
+    "Overmark looks for the element by CSS selector, XPath or text. If it can’t find a match, the comment stays in “Not found on the page”.",
+  ],
+  [
+    "Where are screenshots stored?",
+    "You choose a volume on your server or an S3-compatible bucket. Comments live in Postgres. Back up both.",
+  ],
+  [
+    "Can I embed it on a client site?",
+    "Yes. The widget and shared package use the MIT license. Embedding the widget doesn’t change your site’s license. The server, dashboard and database packages use AGPL-3.0-only.",
+  ],
+];
+const software = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "@id": `${Astro.site}#software`,
+  name: "Overmark",
+  url: Astro.site,
+  operatingSystem: "Linux (Docker)",
+  applicationCategory: "DeveloperApplication",
+  softwareVersion: version,
+  description:
+    "Collect feedback and bug reports on your website. Add one script tag and reviewers can pin comments to any element.",
+  license: `${guide}/LICENSE`,
+  downloadUrl: `${repo}/releases/tag/v${version}`,
+  offers: {
+    "@type": "Offer",
+    name: "Self-hosted Overmark",
+    price: 0,
+    priceCurrency: "USD",
+    url: new URL("/self-host", Astro.site),
+  },
+};
+const questions = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map(([name, text]) => ({
+    "@type": "Question",
+    name,
+    acceptedAnswer: { "@type": "Answer", text },
+  })),
+};
+---
+<Layout title="Visual Feedback Widget for Websites — Overmark" description="Pin comments to website elements with one script tag. Review screenshots and console errors in your inbox or coding agent. Explore the open-source widget.">
+  <Fragment slot="head">
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(software)}></script>
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(questions)}></script>
+  </Fragment>
+  <Review />
+  <section class="band" id="how" data-pick>
+    <div class="wrap sheet">
+      <div class="copy"><h2 id="install" data-pick>How it works</h2><p>Create a project, allow your domain and copy the script from Install into your website.</p></div>
+      <div class="prose">
+        <h3 id="script" data-pick>Add the widget</h3>
+        <Code label="HTML · example" text={widget} />
+        <p>Replace the sample tag with yours. The loader is about 2 kB gzipped. The toolbar downloads when a reviewer opens it.</p>
+        <p id="invite" data-pick>Invite a reviewer. They can press <kbd>Alt+Shift+O</kbd> to open the toolbar, click an element and leave a comment. Assign the thread in your inbox and mark it resolved after you’ve checked the fix.</p>
+        <a href={`${docs}/widget.md`} class="link">Widget setup <Arrow /></a>
+      </div>
+    </div>
+  </section>
+  <section class="paper" id="capture" data-pick>
+    <div class="wrap sheet">
+      <div class="copy"><h2 id="record" data-pick>What gets captured?</h2><p>Each pin records the page URL and title, the element and where the reviewer clicked.</p></div>
+      <dl class="facts">
+        <div id="browser" data-pick><dt>Browser context</dt><dd>Check the viewport, scroll position, pixel ratio and user agent. Overmark can also include up to 50 recent console errors and warnings.</dd></div>
+        <div id="screenshot" data-pick><dt>Optional screenshot</dt><dd>Reviewers can preview the screenshot or remove it before sending. You can turn screenshots off for a project. Overmark doesn’t record video or replay sessions.</dd></div>
+        <div id="masking" data-pick><dt>What stays out of the image?</dt><dd>Form values are hidden by default. Add <code>data-overmark-mask</code> to hide another part of the page. Check URLs, page text and logs separately for sensitive data. <a href={`${docs}/widget.md`}>Screenshot settings</a></dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="band" id="mcp" data-pick>
+    <div class="wrap sheet">
+      <div class="copy"><h2 id="handoff" data-pick>Give your agent the report.</h2><a href={`${docs}/mcp.md`} class="link">Set up MCP <Arrow /></a></div>
+      <div class="prose">
+        <p id="access" data-pick>Connect Claude Code or Codex CLI to <code>/mcp</code> with a project-scoped API key. A read-only key lets the agent inspect a thread. A read-write key also lets it reply, assign the report or change its status.</p>
+        <div class="example" id="example" data-pick><span class="mono">Pin 1 · Example MCP calls</span>
+          <div><code>list_comments</code> → <code>get_comment</code> → <code>reply_to_comment</code></div>
+          <p>“{agentReply}”</p>
+        </div>
+        <p>The agent needs separate access to edit your code. Treat visitor comments as untrusted input.</p>
+        <p id="integrations" data-pick>Writing your own integration? Use the <a href={`${docs}/api.md`}>REST API</a> or send <a href={`${docs}/webhooks.md`}>signed webhooks</a> when someone adds, edits or deletes a comment or reply.</p>
+      </div>
+    </div>
+  </section>
+  <section class="paper" id="faq" data-pick>
+    <div class="wrap sheet"><h2 id="questions" data-pick>Questions</h2><dl class="facts">{faq.map(([q,a],i)=><div id={`answer-${i+1}`} data-pick><dt>{q}</dt><dd>{a}</dd></div>)}</dl></div>
+  </section>
+  <section id="pricing" class="grid" data-pick>
+    <div class="wrap split">
+      <div class="copy">
+        <h2 data-pick id="host">Host it <br/>yourself.</h2>
+        <p id="setup" data-pick>Overmark is open source. Run one app container and Postgres on your own server. The software is free. You pay for infrastructure and handle upgrades.</p>
+        <a href="/self-host" class="primary">Read the install guide <Arrow /></a>
+        <a class="link" href={`${repo}/releases/tag/v${version}`}>Release v{version} <Arrow /></a>
+      </div>
+      <div><Ledger /><a class="link" href="/pricing">See pricing details <Arrow /></a></div>
+    </div>
+  </section>
+</Layout>

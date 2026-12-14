@@ -1,0 +1,94 @@
+---
+import "../styles/page.css";
+import { signal } from "@overmark/shared/tokens";
+import { docs, guide, handSizes, handSources, repo } from "../site";
+import Arrow from "./Arrow.astro";
+import Logo from "./Logo.astro";
+
+interface Props {
+  noindex?: boolean;
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const path = Astro.url.pathname.replace(/(?:index)?\.html$/, "");
+const canonical = new URL(path, Astro.site);
+const social = new URL(`/social/${path.split("/").pop() || "home"}.jpg`, Astro.site);
+const nav = [
+  ["How it works", "/#inbox"],
+  ["Self-host", "/self-host"],
+  ["Pricing", "/pricing"],
+  ["Docs", `${repo}#readme`],
+];
+---
+<!doctype html>
+<html lang="en" style={{"--signal": signal}}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {(Astro.props.noindex || path === '/404') && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={canonical.href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Overmark" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={social.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={social.href} />
+    <meta name="twitter:image:alt" content={title} />
+    <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plex.woff2" as="font" type="font/woff2" crossorigin />
+    {path === '/' && <link rel="preload" as="image" imagesrcset={handSources} imagesizes={handSizes} fetchpriority="high" />}
+    <slot name="head" />
+  </head>
+  <body>
+    <a href="#main" class="skip primary">Skip to content</a>
+    <header id="top">
+      <div class="wrap">
+        <Logo />
+        <nav class="wide" aria-label="Main">{nav.map(([label,url])=><a href={url} aria-current={path===url?'page':undefined}>{label}</a>)}</nav>
+        <a class="source" href={repo}>GitHub <Arrow /></a>
+        <details id="menu">
+          <summary>Menu</summary>
+          <nav aria-label="Main">{nav.map(([label,url])=><a href={url} aria-current={path===url?'page':undefined}>{label}</a>)}</nav>
+        </details>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer>
+      <div class="wrap">
+        <div><Logo /><p>Visual feedback for websites.</p></div>
+        <nav aria-label="Product"><a href="/self-host">Install</a><a href="/pricing">Pricing</a><a href="/alternatives">Compare tools</a></nav>
+        <nav aria-label="Developers"><a href={`${docs}/widget.md`}>Widget guide</a><a href={`${docs}/mcp.md`}>MCP guide</a><a href={`${docs}/api.md`}>REST API</a><a href={`${docs}/webhooks.md`}>Webhooks</a></nav>
+        <nav aria-label="Source"><a href={`${repo}/releases`}>Releases</a><a href={repo}>GitHub <Arrow /></a><a href="#top">Back to top ↑</a></nav>
+        <small><a href={`${guide}/LICENSE`}>Server AGPL-3.0-only</a> · <a href={`${guide}/packages/widget/LICENSE`}>Widget MIT</a></small>
+      </div>
+    </footer>
+    <script>
+      const menu = document.querySelector<HTMLDetailsElement>('#menu');
+      if (!menu) throw new Error('Missing menu');
+      document.addEventListener('keydown', e=>{
+        if (menu.open && e.key==='Escape') {
+          menu.open=false;
+          menu.querySelector('summary')?.focus();
+        }
+      });
+      document.addEventListener('click',e=>{
+        if(e.target instanceof Element && !e.target.closest('#menu summary')) menu.open=false;
+      });
+      document.addEventListener('focusin',e=>{
+        if(e.target instanceof Node && !menu.contains(e.target)) menu.open=false;
+      });
+    </script>
+  </body>
+</html>

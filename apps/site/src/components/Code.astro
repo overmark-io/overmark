@@ -1,0 +1,32 @@
+---
+interface Props {
+  label: string;
+  text: string;
+}
+const { label, text } = Astro.props;
+---
+<div class="snippet">
+  <div class="mono">{label}<button type="button" hidden aria-live="polite">Copy</button></div>
+  <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: horizontally scrollable on narrow screens -->
+  <pre tabindex="0"><code>{text}</code></pre>
+</div>
+<script>
+  for (const snippet of document.querySelectorAll('.snippet')) {
+    const copy = snippet.querySelector('button');
+    const code = snippet.querySelector('code');
+    if(!copy || !code) continue;
+    let timer: number;
+    copy.hidden = false;
+    copy.onclick = async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copy.textContent = 'Copied';
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        copy.textContent = 'Copy manually';
+      }
+      timer = window.setTimeout(()=>{copy.textContent='Copy'},1500);
+    };
+  }
+</script>
