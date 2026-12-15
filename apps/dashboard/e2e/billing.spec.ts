@@ -149,7 +149,7 @@ test("axe: Billing in both themes", async ({ world: w, browser }) => {
     const page = await browser.newPage({ colorScheme, bypassCSP: true });
     await w.login(page);
     await page.goto(w.billing);
-    await expect(page.getByText(/Start my subscription/)).toBeVisible();
+    await expect(page.getByText(/for a business, not as a consumer/)).toBeVisible();
     expect(await axe(page)).toEqual([]);
     await page.close();
   }
