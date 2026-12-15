@@ -3,6 +3,8 @@ import { eq, sql } from "drizzle-orm";
 import type { PolarConfig } from "../config";
 import type { Logger } from "../logger";
 import { type BillingRow, billingRow } from "../plans";
+import { safeError } from "../safe-error";
+import { type BillingMail, subscriptionStarted } from "./notices";
 import type { Subscription } from "./polar";
 
 const { organizationBilling: billing, organization, user } = schema;
@@ -21,6 +23,8 @@ export async function applySubscription(
   sub: Subscription,
   config: PolarConfig,
   logger: Logger,
+  /** Queues the "subscription started" mail in this transaction; omitted, nothing is sent. */
+  mail?: BillingMail,
 ): Promise<Outcome> {
   const orgId = sub.metadata.organization_id;
   const product = productFor(config, sub.product_id);
@@ -93,6 +97,8 @@ export async function applySubscription(
       billingUserId: payer?.id ?? row.billingUserId,
       currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end) : null,
       cancelAtPeriodEnd: sub.cancel_at_period_end,
+      priceAmount: sub.amount != null && sub.currency ? sub.amount : null,
+      priceCurrency: sub.amount != null && sub.currency ? sub.currency : null,
       pastDueAt:
         status === "past_due"
           ? sub.past_due_at
@@ -104,5 +110,18 @@ export async function applySubscription(
       updatedAt: new Date(),
     })
     .where(eq(billing.organizationId, orgId));
+  if (mail) {
+    const [after] = await tx.select().from(billing).where(eq(billing.organizationId, orgId));
+    // A savepoint: a failing mail is logged and must not cost the customer their paid access.
+    if (after)
+      await tx
+        .transaction((sp) => subscriptionStarted(sp, row, after, mail))
+        .catch((error: unknown) =>
+          logger.error(
+            { orgId, subscriptionId: sub.id, err: safeError(error) },
+            "Could not queue the subscription started mail",
+          ),
+        );
+  }
   return "applied";
 }

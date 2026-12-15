@@ -9,6 +9,7 @@ import {
 import { createApp } from "./app";
 import { createAuth } from "./auth/auth";
 import { startBilling } from "./billing/jobs";
+import { termsUrl } from "./billing/notices";
 import { createPolar } from "./billing/polar";
 import { loadConfig } from "./config";
 import { DEFAULT_RATE_LIMITS, scaleRateLimits } from "./http/rate-limit";
@@ -223,6 +224,7 @@ if (!shuttingDown) {
       config.publicUrl,
       config.instanceAdminEmail,
       logger,
+      termsUrl(config),
     );
   const app = createApp({
     polar,

@@ -1,3 +1,4 @@
+import { CHECKOUT_CONSENT, CLOUD_TERMS_URL } from "@overmark/shared";
 import { describe, expect, it } from "vitest";
 import type { DigestModel } from "../notifications/digest-model";
 import { type Branding, OVERMARK_BRANDING } from "../services/branding";
@@ -43,6 +44,33 @@ const messages = {
       ended: false,
     },
   },
+  "subscription-started": {
+    template: "subscription-started",
+    payload: {
+      organizationName: "Acme",
+      plan: "studio",
+      interval: "year",
+      price: { amount: 19000, currency: "usd" },
+      isPayer: true,
+      renewsAt: "2027-12-21T00:00:00Z",
+      consent: { at: "2026-12-21T09:30:00Z", wording: CHECKOUT_CONSENT },
+      termsUrl: CLOUD_TERMS_URL,
+      url: URL_WITH_TOKEN,
+    },
+  },
+  "renewal-reminder": {
+    template: "renewal-reminder",
+    payload: {
+      organizationName: "Acme",
+      plan: "agency",
+      price: { amount: 59000, currency: "usd" },
+      isPayer: true,
+      renewsAt: "2027-01-05T00:00:00Z",
+      nextPeriodEnd: "2028-01-05T00:00:00Z",
+      termsUrl: CLOUD_TERMS_URL,
+      url: URL_WITH_TOKEN,
+    },
+  },
   "verify-email": { template: "verify-email", payload: { url: URL_WITH_TOKEN } },
   "reset-password": { template: "reset-password", payload: { url: URL_WITH_TOKEN } },
   "magic-link": { template: "magic-link", payload: { url: URL_WITH_TOKEN, expiresInMinutes: 10 } },
@@ -58,6 +86,8 @@ type Queued = (typeof TEMPLATES)[number];
 const subjects: Record<Queued, string> = {
   "signup-alert": "Cloud sign-up limit reached",
   trial: "The trial for Acme ends soon",
+  "subscription-started": "Your Studio subscription for Acme has started",
+  "renewal-reminder": "Acme: your Agency plan renews on 5 January 2027",
   "organization-invite": "Ada invited you to Acme",
   "project-invite": "Ada invited you to Marketing site",
   "verify-email": "Confirm your email address",
@@ -69,6 +99,8 @@ const subjects: Record<Queued, string> = {
 const buttons: Record<Queued, string> = {
   "signup-alert": "Open instance settings",
   trial: "View billing",
+  "subscription-started": "Open Billing",
+  "renewal-reminder": "Open Billing",
   "organization-invite": "Accept invite",
   "project-invite": "Accept invite",
   "verify-email": "Confirm email",
@@ -178,6 +210,69 @@ describe("escaping and subjects", () => {
       branding,
     );
     expect(project.subject).toBe("Eve Bcc: x@y.z invited you to Marketing site");
+  });
+
+  it("states the business terms, consent and renewal in the subscription mails", async () => {
+    const started = (await renderEmail(messages["subscription-started"], branding)).text;
+    for (const line of [
+      "Acme is now on Studio.",
+      "Price: $190 per year, plus any tax Polar added at checkout. Polar sends the invoice.",
+      "It renews on 21 December 2027 and then every year until you cancel.",
+      "We’ll email you at least 14 days before each renewal.",
+      `You confirmed at checkout, on 21 December 2026, 09:30 UTC: “${CHECKOUT_CONSENT}”`,
+      "Overmark Cloud is sold for business use. The terms are at https://overmark.io/terms.",
+      "Questions: support@overmark.io.",
+    ])
+      expect(started.replace(/\s+/g, " ")).toContain(line);
+    const monthly = await renderEmail(
+      {
+        template: "subscription-started",
+        payload: { ...messages["subscription-started"].payload, interval: "month", consent: null },
+      },
+      branding,
+    );
+    expect(monthly.text).not.toContain("14 days");
+    expect(monthly.text).not.toContain("You confirmed");
+    const reminder = (await renderEmail(messages["renewal-reminder"], branding)).text.replace(
+      /\s+/g,
+      " ",
+    );
+    expect(reminder).toContain(
+      "Polar will charge $590, plus any tax, to the payment method on file. The next period runs to 5 January 2028.",
+    );
+    expect(reminder).toContain("access continues until 5 January 2027");
+    expect(reminder).toContain("choose “Manage payment and invoices” before 5 January 2027.");
+  });
+
+  it("quotes Polar's discounted amount and currency, and tells an owner who doesn't pay whom to ask", async () => {
+    const flat = async (message: Parameters<typeof renderEmail>[0]) =>
+      (await renderEmail(message, branding)).text.replace(/\s+/g, " ");
+    const started = await flat({
+      template: "subscription-started",
+      payload: {
+        ...messages["subscription-started"].payload,
+        price: { amount: 15250, currency: "eur" },
+        isPayer: false,
+      },
+    });
+    expect(started).toContain("Price: €152.50 per year");
+    expect(started).not.toContain("Manage payment and invoices");
+    expect(started).toContain(
+      "To cancel, ask the person who pays for the subscription to do it in Billing, or contact support@overmark.io.",
+    );
+    const reminder = await flat({
+      template: "renewal-reminder",
+      payload: {
+        ...messages["renewal-reminder"].payload,
+        price: { amount: 1000, currency: "jpy" },
+        isPayer: false,
+      },
+    });
+    expect(reminder).toContain("Polar will charge ¥1,000, plus any tax");
+    expect(reminder).not.toContain("Manage payment and invoices");
+    expect(reminder).toContain(
+      "ask the person who pays for the subscription to do it in Billing before 5 January 2027, or contact support@overmark.io.",
+    );
   });
 
   it("states the role and expiry in invites", async () => {

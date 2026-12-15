@@ -80,6 +80,8 @@ export const EMAIL_PREVIEW_IDS = [
   "billing-subscription_ended",
   "billing-reminder",
   "billing-deletion",
+  "billing-subscription_started",
+  "billing-renewal_reminder",
 
   "organization-invite",
   "project-invite",

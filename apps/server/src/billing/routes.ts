@@ -9,6 +9,7 @@ import { authorize } from "../permissions/authorize";
 import { recheck } from "../permissions/recheck";
 import { type BillingRow, billingRow, entitlement, type Limits, PLAN_LIMITS } from "../plans";
 import { loadOrganization, projectAccess } from "../services/access";
+import { termsUrl } from "./notices";
 import type { Polar } from "./polar";
 import { checkoutLookup } from "./reconcile";
 import { applySubscription, live } from "./state";
@@ -44,7 +45,12 @@ async function payer(db: DbOrTx, row: BillingRow) {
 export function billingRoutes(deps: V1Deps, polar: Polar) {
   const app = new Hono<V1Env>();
   const { db, logger, limiter } = deps;
-  const lookup = checkoutLookup(db, polar, logger);
+  const mail = {
+    mailer: deps.mailer,
+    publicUrl: deps.config.publicUrl,
+    termsUrl: termsUrl(deps.config),
+  };
+  const lookup = checkoutLookup(db, polar, logger, mail);
   const path = "/organizations/:orgId/billing";
   const back = (org: string) => `${deps.config.publicUrl}/o/${org}/settings/billing`;
   async function access(w: Who, id: string, manage: boolean) {
@@ -176,10 +182,16 @@ export function billingRoutes(deps: V1Deps, polar: Polar) {
     });
   });
   app.post(`${path}/checkout`, async (c) => {
-    const { w, body } = await write(c, deps, choice.extend({ consent: z.literal(true) })),
+    // `consent` is the sentence the buyer saw. Bundles from before it was sent say `true`.
+    const consent = z.union([z.literal(true), z.string().min(1).max(1000)]);
+    const { w, body } = await write(c, deps, choice.extend({ consent })),
       id = pathId(c, "orgId");
     const consentedAt = new Date();
     const { person } = await prepare(w, id, "billingCheckout", body);
+    if (body.consent !== CHECKOUT_CONSENT)
+      throw new ApiError("conflict", "The checkout wording changed. Reload the page.", {
+        reason: "consent_changed",
+      });
     const checkout = await polar.checkout({
       product: polar.config.products[body.plan][body.interval],
       userId: person.id,
@@ -195,6 +207,7 @@ export function billingRoutes(deps: V1Deps, polar: Polar) {
       plan: body.plan,
       interval: body.interval,
       wording: CHECKOUT_CONSENT,
+      termsVersion: deps.config.termsUpdated,
       consentedAt,
     });
     return c.json({ url: checkout.url });
@@ -220,7 +233,9 @@ export function billingRoutes(deps: V1Deps, polar: Polar) {
     );
     if (sub.id !== row.polarSubscriptionId || sub.metadata.organization_id !== id)
       throw new ApiError("billing_unavailable", "Polar returned a different subscription.");
-    const outcome = await db.transaction((tx) => applySubscription(tx, sub, polar.config, logger));
+    const outcome = await db.transaction((tx) =>
+      applySubscription(tx, sub, polar.config, logger, mail),
+    );
     if (outcome === "conflict" || outcome === "ignored")
       throw new ApiError("conflict", "Subscription changed. Refresh billing.");
     return c.body(null, 204);

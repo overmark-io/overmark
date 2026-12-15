@@ -1,4 +1,4 @@
-import type { EmailPreviewId } from "@overmark/shared";
+import { CHECKOUT_CONSENT, CLOUD_TERMS_URL, type EmailPreviewId } from "@overmark/shared";
 import type { DigestModel, DigestThread } from "../notifications/digest-model";
 import type { EmailMessage } from "./types";
 
@@ -160,6 +160,42 @@ export const SAMPLES: Record<EmailPreviewId, { label: string; message: EmailMess
     message: {
       template: "trial",
       payload: { kind: "deletion", organizationName: "Acme", url: "#", endsAt: AT, ended: true },
+    },
+  },
+  "billing-subscription_started": {
+    label: "Subscription started",
+    message: {
+      template: "subscription-started",
+      payload: {
+        organizationName: "Acme",
+        plan: "studio",
+        interval: "year",
+        price: { amount: 19000, currency: "usd" },
+        isPayer: true,
+        renewsAt: "2027-11-26T14:02:00.000Z",
+        consent: {
+          at: AT,
+          wording: CHECKOUT_CONSENT,
+        },
+        termsUrl: CLOUD_TERMS_URL,
+        url: "#",
+      },
+    },
+  },
+  "billing-renewal_reminder": {
+    label: "Yearly renewal reminder",
+    message: {
+      template: "renewal-reminder",
+      payload: {
+        organizationName: "Acme",
+        plan: "studio",
+        price: { amount: 19000, currency: "usd" },
+        isPayer: true,
+        renewsAt: "2026-12-10T14:02:00.000Z",
+        nextPeriodEnd: "2027-12-10T14:02:00.000Z",
+        termsUrl: CLOUD_TERMS_URL,
+        url: "#",
+      },
     },
   },
   "organization-invite": {

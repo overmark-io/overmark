@@ -30,6 +30,7 @@ describe("parseEnv", () => {
         logLevel: "info",
         version: pkg.version,
         instanceAdminEmail: null,
+        termsUpdated: null,
         trustedProxyHops: 1,
         cloud: false,
         billing: false,
@@ -215,6 +216,20 @@ describe("parseEnv: accounts and access variables", () => {
       expect(errorsFor({ ...valid, ...billingEnv, [name]: undefined })[0]).toContain(name);
       expect(errorsFor({ ...valid, [name]: "sandbox" })[0]).toContain(name);
     }
+  });
+  it("requires the terms date only with billing, as an ISO date", () => {
+    expect(errorsFor({ ...valid, ...billingEnv, OVERMARK_TERMS_UPDATED: undefined })).toEqual([
+      'OVERMARK_TERMS_UPDATED is required when OVERMARK_BILLING=true: checkout consent records which terms were shown by their "Last updated" date, written as YYYY-MM-DD.',
+    ]);
+    expect(errorsFor({ ...valid, ...billingEnv, OVERMARK_TERMS_UPDATED: "15.12.2026" })[0]).toMatch(
+      /^OVERMARK_TERMS_UPDATED /,
+    );
+    const billed = parseEnv({ ...valid, ...billingEnv });
+    expect(billed.ok && billed.config.termsUpdated).toBe(billingEnv.OVERMARK_TERMS_UPDATED);
+    const selfHosted = parseEnv(valid);
+    expect(selfHosted.ok && selfHosted.config.termsUpdated).toBeNull();
+    const cloudOnly = parseEnv({ ...valid, ...cloudEnv });
+    expect(cloudOnly.ok).toBe(true);
   });
   it("requires a full hex or base64 ledger key even before enabling billing", () => {
     for (const key of [

@@ -102,4 +102,14 @@ export * from "./webhooks";
 
 /** The checkout stores this copy verbatim alongside the server timestamp. */
 export const CHECKOUT_CONSENT =
-  "Start my subscription immediately. I understand that if I’m a consumer in the EU, EEA or UK and withdraw within 14 days, my refund will exclude the days I’ve used.";
+  "I’m buying Overmark Cloud for a business, not as a consumer, and I agree to the Terms.";
+/** Shown under the checkout checkbox; not part of the stored consent. */
+export const CHECKOUT_CONSENT_HELP =
+  "Overmark Cloud is for business use only. Freelancers and sole traders count as businesses.";
+/** Where the consent links when the instance has no `OVERMARK_TERMS_URL`. */
+export const CLOUD_TERMS_URL = "https://overmark.io/terms";
+/** List prices in USD before tax, per Polar product. */
+export const PLAN_PRICES = {
+  studio: { month: 19, year: 190 },
+  agency: { month: 59, year: 590 },
+} as const;

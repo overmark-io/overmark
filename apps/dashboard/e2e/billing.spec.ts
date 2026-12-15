@@ -26,7 +26,7 @@ test.describe("@cross Cloud", () => {
     const checkout = initial.getByRole("button", { name: "Continue to checkout" });
     await expect(checkout).toBeDisabled();
     await expect(initial.getByRole("meter")).toHaveCount(2);
-    const consent = initial.getByRole("checkbox", { name: /Start my subscription/ });
+    const consent = initial.getByRole("checkbox", { name: /buying Overmark Cloud for a business/ });
     await consent.check();
     await initial.getByText("Yearly", { exact: true }).click();
     await expect(consent).not.toBeChecked();

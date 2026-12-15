@@ -1,4 +1,4 @@
-import { CHECKOUT_CONSENT } from "@overmark/shared";
+import { CHECKOUT_CONSENT, CHECKOUT_CONSENT_HELP, CLOUD_TERMS_URL } from "@overmark/shared";
 import type { BillingInfo, Plan } from "@overmark/shared/types";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -17,9 +17,9 @@ import { ChoiceCard, ChoiceCards } from "#components/ui/choice-card";
 import { SettingsRow } from "#components/ui/settings-row";
 import { ToggleGroup, ToggleGroupItem } from "#components/ui/toggle-group";
 import { planHint } from "#lib/plan-hint";
-import { api } from "../api/client";
+import { api, isFailure } from "../api/client";
 import { messageFor } from "../api/messages";
-import { useSignedInMe } from "../api/queries/me";
+import { useInstance, useSignedInMe } from "../api/queries/me";
 import { fileSize } from "../lib/bytes";
 import { cooldownText, useCooldown } from "../lib/cooldown";
 import { shortDate } from "../lib/time";
@@ -38,6 +38,30 @@ const products = {
 type Paid = keyof typeof products;
 function paid(b: BillingInfo) {
   return b.status === "active" || b.status === "past_due";
+}
+// Polar keeps cancel_at_period_end after revocation: only a live subscription can be undone.
+export function payerNote(b: BillingInfo) {
+  if (!b.canOpenPortal) return "Only the paying owner can open the payment portal.";
+  return paid(b) && b.cancelAtPeriodEnd ? "You can undo cancellation in the payment portal." : null;
+}
+export const CONSENT_CHANGED =
+  "The checkout wording has been updated. Reload the page, read it again and try once more.";
+/** The server's wording differs from the sentence this (cached) bundle showed. */
+const consentChanged = (e: unknown) =>
+  isFailure(e) && e.code === "conflict" && e.details.reason === "consent_changed";
+const TERMS_WORD = "Terms";
+function ConsentLabel() {
+  const terms = useInstance().data?.legal?.terms ?? CLOUD_TERMS_URL;
+  const at = CHECKOUT_CONSENT.lastIndexOf(TERMS_WORD);
+  return (
+    <>
+      {CHECKOUT_CONSENT.slice(0, at)}
+      <a className="underline" href={terms} target="_blank" rel="noreferrer">
+        {TERMS_WORD}
+      </a>
+      {CHECKOUT_CONSENT.slice(at + TERMS_WORD.length)}
+    </>
+  );
 }
 export function planLine(b: BillingInfo) {
   if (b.overrideUntil && Date.parse(b.overrideUntil) > Date.now())
@@ -198,7 +222,12 @@ function PlanForm({
         body:
           action === "portal"
             ? undefined
-            : { plan, interval, ...(action === "checkout" ? { consent: true } : {}) },
+            : {
+                plan,
+                interval,
+                // The exact sentence shown; the server refuses it if its wording has changed.
+                ...(action === "checkout" ? { consent: CHECKOUT_CONSENT } : {}),
+              },
       });
       if (response) {
         setConsent(false);
@@ -208,7 +237,7 @@ function PlanForm({
       await refresh();
       setConfirm(false);
     } catch (e) {
-      if (!cooldown.start(e)) setError(messageFor(e));
+      if (!cooldown.start(e)) setError(consentChanged(e) ? CONSENT_CHANGED : messageFor(e));
       setConfirm(false);
       setConsent(false);
     } finally {
@@ -251,17 +280,7 @@ function PlanForm({
               )}
             </SettingsRow>
             {b.payer && (
-              <SettingsRow
-                label="Paid by"
-                description={
-                  !b.canOpenPortal
-                    ? "Only the paying owner can open the payment portal."
-                    : b.cancelAtPeriodEnd
-                      ? "You can undo cancellation in the payment portal."
-                      : null
-                }
-                control="auto"
-              >
+              <SettingsRow label="Paid by" description={payerNote(b)} control="auto">
                 <span dir="auto" className="name">
                   {b.payer.name}
                 </span>
@@ -336,10 +355,13 @@ function PlanForm({
               <CheckboxField
                 required
                 label={CHECKOUT_CONSENT}
+                description={CHECKOUT_CONSENT_HELP}
                 disabled={busy}
                 checked={consent}
                 onCheckedChange={(v) => setConsent(v === true)}
-              />
+              >
+                <ConsentLabel />
+              </CheckboxField>
             )}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-meta text-muted-foreground">

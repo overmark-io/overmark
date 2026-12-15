@@ -3,11 +3,18 @@ import { type Db, schema } from "@overmark/db";
 import { and, eq, gte, inArray, isNull, lt, notInArray, or } from "drizzle-orm";
 import type { Logger } from "../logger";
 import { DAY } from "../plans";
+import type { BillingMail } from "./notices";
 import type { Polar } from "./polar";
 import { applySubscription } from "./state";
 
 const { billingEvent, checkoutConsent, organization, organizationBilling: billing } = schema;
-export async function reconcile(db: Db, polar: Polar, logger: Logger, signal?: AbortSignal) {
+export async function reconcile(
+  db: Db,
+  polar: Polar,
+  logger: Logger,
+  signal?: AbortSignal,
+  mail?: BillingMail,
+) {
   await db
     .delete(billingEvent)
     .where(lt(billingEvent.receivedAt, new Date(Date.now() - 180 * DAY)));
@@ -23,7 +30,7 @@ export async function reconcile(db: Db, polar: Polar, logger: Logger, signal?: A
       if (sub.id !== id || sub.metadata.organization_id !== org)
         throw new Error("Subscription mismatch");
       const outcome = await db.transaction((tx) =>
-        applySubscription(tx, sub, polar.config, logger),
+        applySubscription(tx, sub, polar.config, logger, mail),
       );
       if (outcome !== "stale") logger.error({ org, outcome }, "Polar subscription out of sync");
     } catch {
@@ -47,7 +54,7 @@ export async function reconcile(db: Db, polar: Polar, logger: Logger, signal?: A
   for (const { id, org, user } of recent) {
     if (signal?.aborted) return;
     try {
-      const result = await checkCheckout(db, polar, logger, id, org, user);
+      const result = await checkCheckout(db, polar, logger, id, org, user, mail);
       if (result === "applied") logger.error({ org }, "Recovered missing Polar subscription");
     } catch {
       logger.error({ org }, "Could not reconcile Polar checkout");
@@ -63,6 +70,7 @@ async function checkCheckout(
   id: string,
   org: string,
   user: string,
+  mail?: BillingMail,
 ) {
   const checkout = await polar.getCheckout(id);
   if (checkout.status !== "succeeded") return;
@@ -80,12 +88,12 @@ async function checkCheckout(
     sub.id !== checkout.subscription_id
   )
     throw new Error("Subscription mismatch");
-  return db.transaction((tx) => applySubscription(tx, sub, polar.config, logger));
+  return db.transaction((tx) => applySubscription(tx, sub, polar.config, logger, mail));
 }
 
 /** A redirect only triggers a server-to-server lookup. Coalesce polling, bound memory and
  * never use one organization's checkout to update another. */
-export function checkoutLookup(db: Db, polar: Polar, logger: Logger) {
+export function checkoutLookup(db: Db, polar: Polar, logger: Logger, mail?: BillingMail) {
   const seen = new Map<string, { pending: Promise<void>; retryAt: number }>();
   return (id: string, org: string, user: string, charge: () => void) => {
     const key = `${org}:${user}:${id}`;
@@ -97,7 +105,7 @@ export function checkoutLookup(db: Db, polar: Polar, logger: Logger) {
     // Share in-flight requests and applied results. Space retries even on provider errors.
     const entry = {
       retryAt: Infinity,
-      pending: checkCheckout(db, polar, logger, id, org, user)
+      pending: checkCheckout(db, polar, logger, id, org, user, mail)
         .catch(() => {
           logger.warn({ org }, "Unable to confirm Polar checkout");
         })

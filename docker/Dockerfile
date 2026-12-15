@@ -43,9 +43,12 @@ RUN --mount=type=cache,id=overmark-pnpm-store,target=/pnpm/store \
     pnpm --filter @overmark/server deploy --prod --store-dir /pnpm/store /out && \
     node apps/server/scripts/image.mjs /out /app
 
-# Node's licence text. Only some architectures' node:alpine images carry it, and it is the same
-# for all, so read it from the build platform's image.
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS node-license
+# Node's licence text. Alpine only ships /usr/local/LICENSE on amd64: the arm64 image is built
+# from source and `make install` does not install it, so a native arm64 build fails. The slim
+# image extracts the official tarball on both architectures, and that LICENSE is the same file
+# (linux-x64, linux-arm64 and linux-x64-musl), so read it from the build platform's slim image.
+# No extra fetch: this is the same node:${NODE_VERSION} pin as the build stage.
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-slim AS node-license
 
 # --- extract the target architecture's runtime ------------------------------------------------
 # Use the official Alpine Node binary (including ICU), minus debug and static symbols. Copy

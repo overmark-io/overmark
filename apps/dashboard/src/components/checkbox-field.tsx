@@ -4,15 +4,21 @@ import { Field, FieldContent, FieldDescription, FieldLabel } from "#components/u
 import { cn } from "#lib/utils";
 
 // A checkbox with its label (restyle design §6.3, §6.4): the whole row is the label and the hit
-// area, at least 40 px tall (44 px on coarse pointers). `className` is the row's.
+// area, at least 40 px tall (44 px on coarse pointers). `className` is the row's. `children`
+// replaces the visible label (e.g. to add a link) and must read the same as `label`.
 
 export function CheckboxField({
   label,
   description,
   id,
   className,
+  children,
   ...props
-}: ComponentProps<typeof Checkbox> & { label: string; description?: ReactNode }) {
+}: ComponentProps<typeof Checkbox> & {
+  label: string;
+  description?: ReactNode;
+  children?: ReactNode;
+}) {
   const auto = useId();
   const boxId = id ?? auto;
   const descriptionId = description ? `${boxId}-description` : undefined;
@@ -33,7 +39,7 @@ export function CheckboxField({
           {...props}
         />
         <FieldContent>
-          <span id={`${boxId}-l`}>{label}</span>
+          <span id={`${boxId}-l`}>{children ?? label}</span>
           {description ? (
             <FieldDescription id={descriptionId}>{description}</FieldDescription>
           ) : null}

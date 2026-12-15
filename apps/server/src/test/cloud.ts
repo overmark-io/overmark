@@ -8,6 +8,7 @@ export const cloudEnv = {
 export const billingEnv = {
   ...cloudEnv,
   OVERMARK_BILLING: "true",
+  OVERMARK_TERMS_UPDATED: "2026-12-01",
   POLAR_ENV: "sandbox",
   POLAR_ACCESS_TOKEN: "test-token",
   POLAR_WEBHOOK_SECRET: "whsec_YWJjZGVmZ2hpamtsbW5vcA==",

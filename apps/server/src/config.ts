@@ -23,6 +23,8 @@ const CONSEQUENCES: Record<string, string> = {
     "client addresses for rate limiting and the audit log cannot be read from X-Forwarded-For",
   OVERMARK_CLOUD: "the server cannot tell the hosted cloud from a self-hosted instance",
   OVERMARK_BILLING: "plan limits cannot be switched on or off",
+  OVERMARK_TERMS_UPDATED:
+    'checkout consent records which terms were shown by their "Last updated" date, written as YYYY-MM-DD',
   SMTP_HOST:
     "without it all email is off: invites give a link to copy, accounts stay unverified, and there is no password reset or magic link",
   SMTP_PORT: "the mail server cannot be reached",
@@ -102,6 +104,7 @@ const envSchema = z
     ),
     OVERMARK_TERMS_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https$/ }).optional()),
     OVERMARK_PRIVACY_URL: z.preprocess(emptyToUndefined, z.url({ protocol: /^https$/ }).optional()),
+    OVERMARK_TERMS_UPDATED: z.preprocess(emptyToUndefined, z.iso.date().optional()),
     PUBLIC_URL: z.preprocess(
       emptyToUndefined,
       z
@@ -357,6 +360,7 @@ const envSchema = z
         "POLAR_PRODUCT_STUDIO_YEAR",
         "POLAR_PRODUCT_AGENCY_MONTH",
         "POLAR_PRODUCT_AGENCY_YEAR",
+        "OVERMARK_TERMS_UPDATED",
       ] as const) {
         const value = env[name];
         if (!value)
@@ -538,6 +542,8 @@ export interface Config {
   /** Normalised: origin plus optional path, never a trailing slash. */
   publicUrl: string;
   legal?: { terms: string | null; privacy: string | null };
+  /** The terms' "Last updated" date (YYYY-MM-DD), stored with each checkout consent. */
+  termsUpdated: string | null;
   port: number;
   nodeEnv: "production" | "development" | "test";
   logLevel: (typeof LOG_LEVELS)[number];
@@ -608,6 +614,7 @@ export function parseEnv(
             legal: { terms: e.OVERMARK_TERMS_URL ?? null, privacy: e.OVERMARK_PRIVACY_URL ?? null },
           }
         : {}),
+      termsUpdated: e.OVERMARK_TERMS_UPDATED ?? null,
       port: e.PORT,
       nodeEnv: e.NODE_ENV,
       logLevel: e.LOG_LEVEL,

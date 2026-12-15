@@ -1,0 +1,1 @@
+ALTER TABLE "checkout_consent" ADD COLUMN "terms_version" text;

@@ -2,7 +2,7 @@ import { type Db, schema } from "@overmark/db";
 import { sql } from "drizzle-orm";
 import type { Logger } from "../logger";
 import type { Mailer } from "../mail/types";
-import { trialNotices } from "./notices";
+import { type BillingMail, renewalReminders, trialNotices } from "./notices";
 import type { Polar } from "./polar";
 import { reconcile } from "./reconcile";
 
@@ -22,7 +22,9 @@ export function startBilling(
   publicUrl: string,
   adminEmail: string,
   logger: Logger,
+  terms: string,
 ) {
+  const mail: BillingMail = { mailer, publicUrl, termsUrl: terms };
   const controller = new AbortController();
   const schedule = (interval: number, task: () => Promise<void>, name: string) => {
     let running: Promise<void> | undefined;
@@ -45,7 +47,7 @@ export function startBilling(
   };
   const sync = schedule(
     6 * 3600000,
-    () => reconcile(db, polar, logger, controller.signal),
+    () => reconcile(db, polar, logger, controller.signal, mail),
     "reconcile",
   );
   const notices = schedule(
@@ -61,8 +63,9 @@ export function startBilling(
     },
     "retention notices",
   );
+  const renewals = schedule(3600000, () => renewalReminders(db, mail), "renewal reminders");
   return async () => {
     controller.abort();
-    await Promise.all([sync(), notices(), retention()]);
+    await Promise.all([sync(), notices(), retention(), renewals()]);
   };
 }

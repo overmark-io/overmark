@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { schema } from "@overmark/db";
+import { CHECKOUT_CONSENT } from "@overmark/shared";
 import { eq, sql } from "drizzle-orm";
 import { pino } from "pino";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -150,7 +151,7 @@ describe.skipIf(!reachable)("Cloud request limits", () => {
     const send = () => {
       switch (bucket) {
         case "billingCheckout":
-          return post("checkout", { plan: "studio", interval: "month", consent: true });
+          return post("checkout", { plan: "studio", interval: "month", consent: CHECKOUT_CONSENT });
         case "billingPlan":
           return post("plan", { plan: "agency", interval: "year" });
         case "billingPortal":

@@ -903,6 +903,9 @@ export const organizationBilling = pgTable(
     polarSubscriptionId: text("polar_subscription_id").unique(),
     // Polar revisions can differ by less than a millisecond. Keep all six digits.
     polarModifiedAt: timestamp("polar_modified_at", { withTimezone: true, mode: "string" }),
+    // What Polar charges per period, after any discount, in the currency's minor units.
+    priceAmount: integer("price_amount"),
+    priceCurrency: text("price_currency"),
     overridePlan: paidPlan("override_plan"),
     overrideUntil: billingDate("override_until"),
     overrideNote: text("override_note"),
@@ -963,6 +966,8 @@ export const checkoutConsent = pgTable(
     plan: paidPlan("plan").notNull(),
     interval: text("interval", { enum: ["month", "year"] }).notNull(),
     wording: text("wording").notNull(),
+    // The terms' "Last updated" date configured when consent was given; null on older rows.
+    termsVersion: text("terms_version"),
     consentedAt: billingDate("consented_at").notNull(),
   },
   (t) => [index("checkout_consent_date").on(t.consentedAt)],

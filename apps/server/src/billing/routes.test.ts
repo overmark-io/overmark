@@ -1,4 +1,5 @@
 import { schema } from "@overmark/db";
+import { CHECKOUT_CONSENT } from "@overmark/shared";
 import { eq, sql } from "drizzle-orm";
 import { pino } from "pino";
 import { describe, expect, it, vi } from "vitest";
@@ -13,6 +14,12 @@ import { createWorld, uploadImage } from "../test/world";
 import { databaseReachable } from "../test-db";
 import { expireEvidence } from "./jobs";
 import { reconcile } from "./reconcile";
+
+it("stores the business-only consent sentence verbatim", () => {
+  expect(CHECKOUT_CONSENT).toBe(
+    "I’m buying Overmark Cloud for a business, not as a consumer, and I agree to the Terms.",
+  );
+});
 
 describe.skipIf(!(await databaseReachable()))("Billing routes", () => {
   it("reconciles a lost first webhook without a browser return and skips old checkouts", async () => {
@@ -38,7 +45,7 @@ describe.skipIf(!(await databaseReachable()))("Billing routes", () => {
           await w.call(owner, "POST", `/organizations/${O1}/billing/checkout`, {
             plan: "studio",
             interval: "month",
-            consent: true,
+            consent: CHECKOUT_CONSENT,
           })
         ).status,
       ).toBe(200);
@@ -138,12 +145,16 @@ describe.skipIf(!(await databaseReachable()))("Billing routes", () => {
       const { fake, polar } = fakePolar(fixture(O1, owner.userId));
       const path = `/organizations/${O1}/billing`,
         choice = { plan: "studio", interval: "month" },
-        checkout = { ...choice, consent: true };
+        checkout = { ...choice, consent: CHECKOUT_CONSENT };
       const post = (action: string, body?: unknown) =>
         call(owner, "POST", `${path}/${action}`, body, { "x-forwarded-for": "203.0.113.5" });
       expect((await call(owner, "GET", path)).status).toBe(404);
       expect((await postEvent(w.t, fake.sub)).status).toBe(404);
-      w.t = w.t.rebuild({ env: billingEnv, polar, logger });
+      w.t = w.t.rebuild({
+        env: { ...billingEnv, OVERMARK_TERMS_UPDATED: "2026-12-15" },
+        polar,
+        logger,
+      });
       expect(await (await call(orgAdmin, "GET", path)).json()).toMatchObject({
         plan: "trial",
         canManage: false,
@@ -160,9 +171,18 @@ describe.skipIf(!(await databaseReachable()))("Billing routes", () => {
           ).status,
         ).toBe(403);
       expect(fake.calls).toHaveLength(0);
-      for (const invalid of [choice, { ...choice, consent: false }])
+      for (const invalid of [choice, { ...choice, consent: false }, { ...choice, consent: "" }])
         expect((await post("checkout", invalid)).status).toBe(400);
+      // A dashboard showing other wording (or an old bundle sending `true`) must reload.
+      for (const stale of [true, CHECKOUT_CONSENT.replace("Terms", "terms")]) {
+        const res = await post("checkout", { ...choice, consent: stale });
+        expect(res.status).toBe(409);
+        expect(await res.json()).toMatchObject({
+          error: { code: "conflict", details: { reason: "consent_changed" } },
+        });
+      }
       expect(fake.calls).toHaveLength(0);
+      expect(await w.t.db.select().from(schema.checkoutConsent)).toEqual([]);
       fake.retry = true;
       expect(await (await post("checkout", checkout)).json()).toEqual({
         url: "https://sandbox.polar.sh/checkout-private",
@@ -174,7 +194,8 @@ describe.skipIf(!(await databaseReachable()))("Billing routes", () => {
           userId: owner.userId,
           ...choice,
           consentedAt: expect.any(Date),
-          wording: expect.stringContaining("14 days"),
+          wording: CHECKOUT_CONSENT,
+          termsVersion: "2026-12-15",
         },
       ]);
       expect(fake.calls).toHaveLength(2);
@@ -282,7 +303,7 @@ describe.skipIf(!(await databaseReachable()))("Billing routes", () => {
           userId: owner.userId,
           organizationId: O1,
           checkoutId: fake.checkoutId,
-          wording: expect.stringContaining("14 days"),
+          wording: CHECKOUT_CONSENT,
         },
       ]);
       await w.t.db.execute(sql`update checkout_consent set consented_at=now()-interval '6 years'`);

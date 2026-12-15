@@ -28,6 +28,13 @@ export const subscription = z.object({
   past_due_at: instant.nullable(),
   ended_at: instant.nullable(),
   customer: z.object({ external_id: id.nullable() }),
+  /** Per period, after any discount, before tax, in minor units. Absent: mails use list prices. */
+  amount: z.number().int().nonnegative().max(100_000_000).nullish(),
+  currency: z
+    .string()
+    .regex(/^[a-z]{3}$/i)
+    .transform((c) => c.toLowerCase())
+    .nullish(),
 });
 export type Subscription = z.infer<typeof subscription>;
 const hosted = z.url({ protocol: /^https$/ });
@@ -96,6 +103,8 @@ export function createPolar(config: PolarConfig, send: typeof fetch = fetch) {
         customer_ip_address: input.ip,
         metadata: { organization_id: input.orgId },
         allow_trial: false,
+        // Prices are the products' list prices; any discount is applied by us, never typed in.
+        allow_discount_codes: false,
         return_url: input.back,
         success_url: `${input.back}?checkout_id={CHECKOUT_ID}`,
       }),

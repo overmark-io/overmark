@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { clientIp } from "../http/client-ip";
 import type { V1Deps } from "../http/v1";
+import { termsUrl } from "./notices";
 import { type Polar, subscription } from "./polar";
 import { applySubscription } from "./state";
 import { verify } from "./verify";
@@ -13,6 +14,11 @@ const { billingEvent } = schema;
 const events = new Set(["subscription.created", "subscription.updated", "subscription.revoked"]);
 export function webhook(deps: V1Deps, polar: Polar) {
   const app = new Hono();
+  const mail = {
+    mailer: deps.mailer,
+    publicUrl: deps.config.publicUrl,
+    termsUrl: termsUrl(deps.config),
+  };
   app.post(
     "/webhook",
     bodyLimit({
@@ -64,7 +70,7 @@ export function webhook(deps: V1Deps, polar: Polar) {
             .onConflictDoNothing()
             .returning({ id: billingEvent.webhookId });
           if (!newEvent || !sub) return;
-          const outcome = await applySubscription(tx, sub, polar.config, deps.logger);
+          const outcome = await applySubscription(tx, sub, polar.config, deps.logger, mail);
           await tx
             .update(billingEvent)
             .set({ outcome })

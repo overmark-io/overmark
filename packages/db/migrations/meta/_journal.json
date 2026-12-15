@@ -141,6 +141,20 @@
       "when": 1797286535705,
       "tag": "0019_checkout_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797299181772,
+      "tag": "0020_checkout_terms_version",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797308021859,
+      "tag": "0021_billing_price",
+      "breakpoints": true
     }
   ]
 }
