@@ -1,4 +1,6 @@
+import { dash, marker, widget } from "./icons";
 import { agentReply, seeds } from "./sample";
+import { compactTime, fullDate, relativeTime, widgetTime } from "./time";
 
 function find<T extends HTMLElement = HTMLElement>(
   selector: string,
@@ -18,12 +20,18 @@ const here = find("#here");
 const hand = find<HTMLImageElement>("#hand");
 const stem = find("#stem");
 const outline = find(".outline");
-const picker = find(".picker");
+const picker = find(".hintbar");
 const marks = find("#marks");
 const app = find(".app");
 const mobile = matchMedia("(max-width:760px)");
 const viewport = () => `${innerWidth} × ${innerHeight}`;
 const selector = (el: HTMLElement) => `${el.localName}#${el.id}`;
+// What the widget records as the anchor's selector and quote (anchor/selector.ts, snippet.ts).
+const anchorSelector = (el: HTMLElement) => `#${el.id}`;
+const snippet = (el: HTMLElement) => {
+  const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();
+  return text ? text.slice(0, 200) : el.getAttribute("alt") || `<${el.localName}>`;
+};
 const bound = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 interface Anchor {
@@ -32,9 +40,15 @@ interface Anchor {
   y: number;
   view: string;
 }
+interface Entry {
+  text: string;
+  agent?: boolean;
+  at: number;
+}
 interface Thread extends Anchor {
   text: string;
-  replies: string[];
+  at: number;
+  replies: Entry[];
   resolved: boolean;
   following: boolean;
   pin: HTMLButtonElement;
@@ -69,6 +83,7 @@ for (const button of filters) {
 }
 find("#follow").onclick = () => {
   selected.following = !selected.following;
+  showMenu(false, true);
   render();
 };
 let picking = false;
@@ -90,6 +105,9 @@ function add<K extends keyof HTMLElementTagNameMap>(
 }
 const label = add(marks, "span", "tag");
 const dot = add(marks, "span", "pending");
+add(dot, "span", "pin-face");
+dot.setAttribute("role", "img");
+dot.setAttribute("aria-label", "New comment, being written");
 
 function rect(el: HTMLElement) {
   const { width, height, left, top } = el.getBoundingClientRect();
@@ -102,6 +120,18 @@ function coords(t: Anchor) {
 function move(el: HTMLElement, x: number, y: number) {
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
+}
+// The widget's placeBeside (packages/widget/src/ui/place.ts): right of the pin with an 8 px
+// gap, flipped left when it doesn't fit, top aligned with the pin, 12 px inside the view.
+function beside(x: number, y: number, el: HTMLElement, page: number) {
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  let left = x + 26 + 8;
+  if (left + w > page - 12) left = x - 8 - w >= 12 ? x - 8 - w : Math.max(12, page - 12 - w);
+  return {
+    x: Math.round(left),
+    y: Math.round(bound(y - 26, 12, Math.max(12, innerHeight - 12 - h))),
+  };
 }
 function measure(el: HTMLElement, r: ReturnType<typeof rect>) {
   return `${selector(el)} ${Math.round(r.width)} × ${Math.round(r.height)}`;
@@ -135,74 +165,148 @@ function layout() {
       sheet,
       mobile.matches
         ? (innerWidth - sheet.offsetWidth) / 2
-        : Math.min(x - 9, innerWidth - sheet.offsetWidth - 12),
+        : Math.min(x - 9, document.documentElement.clientWidth - sheet.offsetWidth - 12),
       ty,
     );
   } else copy.style.removeProperty("--room");
   if (marks.hidden) return;
   label.textContent = measure(here, r);
   move(label, r.left - 0.045 * r.height - 1, r.top + r.height * 0.98 + 1);
+  // A pin's sharp bottom-left corner sits on its point, as in the widget; kept 8 px inside the
+  // page on both sides (clientWidth leaves out a classic scrollbar).
+  const page = document.documentElement.clientWidth;
+  // 30 px: a selected pin is scaled 1.15 from its bottom-left corner.
+  const inside = (x: number, w: number) => bound(x, 8, page - Math.ceil(w * 1.15) - 8);
   threads.forEach((t, index) => {
     const { pin } = t;
     const p = coords(t);
-    move(
-      pin,
-      bound(p.x + (index === 0 ? 6 : -6), 8, innerWidth - pin.offsetWidth - 9),
-      p.y - pin.offsetHeight + 3,
-    );
+    move(pin, inside(p.x + (index === 0 ? 6 : -6), pin.offsetWidth), p.y - pin.offsetHeight + 3);
   });
   dot.hidden = !pending;
   if (pending) {
     const p = coords(pending);
-    move(dot, bound(p.x - 5, 8, innerWidth - 30), p.y - 20);
-    move(
-      composer,
-      bound(p.x - 22, 12, innerWidth - composer.offsetWidth - 12),
-      bound(p.y - scrollY + 18, 12, innerHeight - composer.offsetHeight - 12),
-    );
+    const dx = inside(p.x, 26);
+    move(dot, dx, p.y - 26);
+    // Under 600 px the widget's composer is a bottom sheet (CSS places it).
+    const at = beside(dx - scrollX, p.y - scrollY, composer, page);
+    if (page < 600) composer.removeAttribute("style");
+    else move(composer, at.x, at.y);
   } else if (open && selected !== threads[0]) {
-    const p = coords(selected);
+    const { pin } = selected;
+    const at = beside(pin.offsetLeft - scrollX, pin.offsetTop + 26 - scrollY, sheet, page);
     move(
       sheet,
-      bound(p.x - 22, 12, innerWidth - sheet.offsetWidth - 12),
-      Math.min(p.y + 18, find("footer").offsetTop - sheet.offsetHeight),
+      at.x + scrollX,
+      Math.min(at.y + scrollY, find("footer").offsetTop - sheet.offsetHeight),
     );
   }
 }
-function message(parent: HTMLElement, text: string, agent = false) {
-  const m = add(parent, "div", "message");
-  const author = add(m, "div", agent ? "author agent" : "author", agent ? "Agent" : "You");
-  if (agent) add(author, "em", "", "API key");
-  add(author, "span", "time", "Just now");
-  add(m, "div", "", text);
+function time(parent: HTMLElement, cls: string, at: number, text: string) {
+  const el = add(parent, "time", cls, text);
+  el.dateTime = new Date(at).toISOString();
+  el.title = fullDate(at);
+  return el;
+}
+// The widget's entry (ui/Thread.tsx Entry): avatar with initials, name, chip, time, body.
+function widgetEntry(parent: HTMLElement, e: Entry) {
+  const m = add(parent, "article", "entry");
+  const head = add(m, "div", "entry-head");
+  add(head, "span", "avatar", e.agent ? "A" : "Y").setAttribute("aria-hidden", "true");
+  const author = add(head, "span", "author");
+  add(author, "span", "name", e.agent ? "Agent" : "You");
+  if (e.agent) add(author, "span", "chip", "API");
+  time(head, "time", e.at, widgetTime(e.at));
+  add(m, "p", "body", e.text);
+}
+// The dashboard's entry (comments/Thread.tsx Entry): tinted avatar or a key, name, badge, time.
+function dashEntry(parent: HTMLElement, e: Entry) {
+  const m = add(parent, parent.localName === "ol" ? "li" : "div", "entry");
+  const head = add(m, "div", "entry-head");
+  const avatar = add(head, "span", e.agent ? "avatar key" : "avatar t1", e.agent ? "" : "Y");
+  avatar.setAttribute("aria-hidden", "true");
+  if (e.agent) avatar.innerHTML = dash.key;
+  add(head, "span", "name", e.agent ? "Agent" : "You");
+  if (e.agent) add(head, "span", "badge", "API key");
+  time(head, "time", e.at, relativeTime(e.at));
+  add(m, "p", "body", e.text);
 }
 function render(compact = false) {
   threads.forEach((t, i) => {
     const status = t.resolved ? "Resolved" : "Open";
     t.pin.setAttribute("aria-label", `Comment ${i + 1}, ${status}: ${t.text}`);
     t.pin.setAttribute("aria-expanded", String(open && t === selected));
-    t.row.setAttribute("aria-current", String(t === selected));
+    t.pin.classList.toggle("s-resolved", t.resolved);
+    t.pin.classList.toggle("selected", open && t === selected);
+    const face = find(".pin-face", t.pin);
+    if (t.resolved) face.innerHTML = widget.check;
+    else face.textContent = String(i + 1);
+    if (t === selected) t.row.setAttribute("aria-current", "true");
+    else t.row.removeAttribute("aria-current");
     t.row.classList.toggle("active", t === selected);
-    t.row.classList.toggle("resolved", t.resolved);
-    t.row.setAttribute("aria-description", status);
+    t.row.replaceChildren();
+    const meta = document.createElement("span");
+    add(
+      t.row,
+      "span",
+      "sr",
+      `${status} comment by You, ${relativeTime(t.at)}, ${t.replies.length === 1 ? "1 reply" : `${t.replies.length} replies`}: ${t.text}`,
+    );
+    const glyph = add(t.row, "span", "glyph");
+    glyph.innerHTML = marker(t.resolved);
+    glyph.setAttribute("aria-hidden", "true");
+    add(t.row, "span", "preview", t.text).setAttribute("aria-hidden", "true");
+    meta.className = "meta";
+    meta.setAttribute("aria-hidden", "true");
+    t.row.append(meta);
+    add(meta, "span", "name", "You");
+    add(meta, "span", "sep", "·");
+    time(meta, "", t.at, compactTime(t.at));
+    add(meta, "span", "sep", "·");
+    add(meta, "span", "path", "/");
+    add(meta, "span", "grow");
+    if (t.replies.length) {
+      const n = add(meta, "span", "count");
+      n.innerHTML = dash.replies;
+      n.append(String(t.replies.length));
+    }
   });
-  for (const status of document.querySelectorAll(".status")) {
-    status.classList.toggle("resolved", selected.resolved);
-    status.replaceChildren(document.createElement("i"), selected.resolved ? "Resolved" : "Open");
+  const word = selected.resolved ? "Resolved" : "Open";
+  find(".dstatus").replaceChildren();
+  find(".dstatus").insertAdjacentHTML("afterbegin", marker(selected.resolved));
+  add(find(".dstatus"), "span", "word", word);
+  const ws = find(".status-btn");
+  ws.classList.toggle("s-resolved", selected.resolved);
+  find(".word", ws).textContent = word;
+  for (const id of ["#follow", "#wfollow"]) {
+    const b = find(id);
+    b.setAttribute(id === "#follow" ? "aria-checked" : "aria-pressed", String(selected.following));
+    if (id === "#wfollow") {
+      const label = selected.following ? "Unfollow thread" : "Follow thread";
+      b.setAttribute("aria-label", label);
+      b.title = label;
+    }
   }
-  find("#follow").textContent = selected.following ? "Unfollow" : "Follow";
   showList();
-  find("#resolve").textContent = selected.resolved ? "Reopen" : "Resolve";
-  for (const pane of [find("#conversation"), find("#widget")]) {
-    pane.replaceChildren();
-    message(pane, selected.text);
-    if (!compact || pane.id === "conversation")
-      selected.replies.forEach((text, i) => {
-        message(pane, text, selected === threads[0] && i === 0);
-      });
-    pane.scrollTop = pane.scrollHeight;
-  }
-  find("#selector").textContent = selector(selected.target);
+  const verb = selected.resolved ? "Reopen" : "Resolve";
+  find("#resolve").innerHTML =
+    `${selected.resolved ? dash.reopen : dash.check}<span>${verb}</span>`;
+  find("span", find("#wresolve")).textContent = verb;
+  const entries: Entry[] = [{ text: selected.text, at: selected.at }, ...selected.replies];
+  const pop = find("#widget");
+  pop.replaceChildren();
+  for (const e of compact ? entries.slice(0, 1) : entries) widgetEntry(pop, e);
+  pop.scrollTop = pop.scrollHeight;
+  const conversation = find("#conversation");
+  const [first, context, ticks, values, list] = conversation.children as unknown as HTMLElement[];
+  if (!first || !context || !ticks || !values || !list) throw new Error("Missing demo thread");
+  const head = document.createElement("div");
+  dashEntry(head, entries[0] as Entry);
+  first.replaceWith(head.firstChild as HTMLElement);
+  list.replaceChildren();
+  list.hidden = !selected.replies.length;
+  for (const e of selected.replies) dashEntry(list, e);
+  find("#snippet").textContent = snippet(selected.target);
+  find("#selector").textContent = anchorSelector(selected.target);
   find("#viewport").textContent = selected.view;
   sheet.hidden = !open;
   toggle.textContent = `${show ? "Hide" : "Show"} pins (${threads.length})`;
@@ -231,14 +335,13 @@ function dismiss(restore = false) {
   layout();
   if (restore) selected.pin.focus();
 }
-function createThread(anchor: Anchor, text: string, replies: string[] = []) {
-  const pin = add(marks, "button", "pin", String(threads.length + 1));
+function createThread(anchor: Anchor, text: string, replies: Entry[] = []) {
+  const pin = add(marks, "button", "pin");
+  add(pin, "span", "pin-face", String(threads.length + 1));
   const row = add(find("#threads"), "button", "row");
-  const t = { ...anchor, text, replies, pin, row, resolved: false, following: false };
+  const at = Date.now();
+  const t = { ...anchor, text, at, replies, pin, row, resolved: false, following: false };
   threads.push(t);
-  add(row, "i", "");
-  add(row, "span", "", text);
-  add(row, "small", "", "You · / · now");
   pin.onclick = () => (open && selected === t ? dismiss() : activate(t, true));
   row.onclick = () => activate(t, false);
   return t;
@@ -250,15 +353,16 @@ function reset() {
   }
   threads.length = 0;
   for (const seed of seeds) {
-    const replies =
+    const at = Date.now();
+    const replies: Entry[] =
       seed.id === "here"
-        ? [agentReply]
+        ? [{ text: agentReply, agent: true, at }]
         : seed.id === "host"
-          ? ["Yes. The app serves MCP on /mcp."]
+          ? [{ text: "Yes. The app serves MCP on /mcp.", at }]
           : [];
     createThread({ ...seed, target: find(`#${seed.id}`), view: viewport() }, seed.text, replies);
   }
-  for (const input of document.querySelectorAll<HTMLInputElement>(".reply input")) {
+  for (const input of document.querySelectorAll<HTMLTextAreaElement>(".reply textarea")) {
     input.value = "";
     input.dispatchEvent(new Event("input"));
   }
@@ -316,7 +420,6 @@ function choose(target: HTMLElement, event?: MouseEvent) {
   show = true;
   dismiss();
   pickMode(false);
-  find("#chosen").textContent = selector(target);
   composer.showModal();
   layout();
   draft.focus();
@@ -331,7 +434,8 @@ composer.oncancel = (e) => {
   e.preventDefault();
   cancel();
 };
-find("#composer button").onclick = cancel;
+for (const b of document.querySelectorAll<HTMLElement>("#composer [data-cancel]"))
+  b.onclick = cancel;
 draft.oninput = () => {
   submit.disabled = !draft.value.trim();
 };
@@ -353,7 +457,7 @@ find<HTMLFormElement>("#composer form").onsubmit = (e) => {
   find("#notice").textContent = "Comment added to Inbox.";
 };
 start.onclick = () => pickMode(true);
-find(".picker button").onclick = () => {
+find(".hintbar button").onclick = () => {
   pickMode(false);
   start.focus();
 };
@@ -367,8 +471,32 @@ toggle.onclick = () => {
   dismiss();
   render();
 };
-find("#resolve").onclick = () => {
+find("#resolve").onclick = find("#wresolve").onclick = () => {
   selected.resolved = !selected.resolved;
+  render();
+};
+const more = find("#more");
+const menu = find("#moremenu");
+function showMenu(show: boolean, refocus = false) {
+  menu.hidden = !show;
+  more.setAttribute("aria-expanded", String(show));
+  if (show) find("#follow").focus();
+  else if (refocus) more.focus();
+}
+more.onclick = () => showMenu(more.getAttribute("aria-expanded") !== "true");
+menu.onkeydown = (e) => {
+  if (e.key === "Escape" || e.key === "Tab") {
+    e.preventDefault();
+    e.stopPropagation();
+    showMenu(false, true);
+  }
+};
+document.addEventListener("pointerdown", (e) => {
+  if (!menu.hidden && e.target instanceof Node && !menu.parentElement?.contains(e.target))
+    showMenu(false);
+});
+find("#wfollow").onclick = () => {
+  selected.following = !selected.following;
   render();
 };
 find("#see").onclick = (e) => {
@@ -392,17 +520,30 @@ find(".back").onclick = () => {
   else selected.row.focus();
 };
 for (const form of document.querySelectorAll<HTMLFormElement>(".reply")) {
-  const input = find<HTMLInputElement>("input", form);
+  const input = find<HTMLTextAreaElement>("textarea", form);
   const button = find<HTMLButtonElement>("button", form);
+  // Grows with its text, up to six lines, like the product's reply fields.
+  const fit = () => {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight + 2, 6 * 22 + 16)}px`;
+  };
   input.oninput = () => {
     button.disabled = !input.value.trim();
+    fit();
+  };
+  input.onkeydown = (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      form.requestSubmit();
+    }
   };
   form.onsubmit = (e) => {
     e.preventDefault();
     if (!input.value.trim()) return;
-    selected.replies.push(input.value.trim());
+    selected.replies.push({ text: input.value.trim(), at: Date.now() });
     input.value = "";
     button.disabled = true;
+    fit();
     render();
     input.focus();
     find("#notice").textContent = "Reply added.";
@@ -455,7 +596,7 @@ here.setAttribute("aria-description", "Leave a demo comment");
 for (const control of document.querySelectorAll("[data-waiting]"))
   control.removeAttribute("data-waiting");
 for (const control of document.querySelectorAll<HTMLElement>(
-  ".reply,.back,#dimensions,#resolve,#reset,#follow,.tabs",
+  ".reply,.back,#dimensions,#resolve,#reset,#more,.tabs",
 ))
   control.hidden = false;
 reset();

@@ -1,10 +1,16 @@
 ---
+import { dash, marker, widget } from "../demo/icons";
 import { agentReply, seeds } from "../demo/sample";
 import { demoStyles } from "../demo/tokens";
 import { docs, handSizes, handSources } from "../site";
 import Arrow from "./Arrow.astro";
 import Reply from "./Reply.astro";
 import "../styles/review.css";
+
+// The demo's product surfaces copy the real ones (see .xano/docs/2026-12-15-site-demo-match.md):
+// the popover, composer, pins and hint bar are the widget's (packages/widget, MIT); the inbox is
+// the dashboard's inbox at its stacked width (apps/dashboard inbox/InboxScreen.tsx,
+// comments/CommentRow.tsx, comments/Thread.tsx, comments/ContextCard.tsx).
 ---
 <style is:inline set:html={demoStyles}></style>
 <section id="review" class="grid" data-pick>
@@ -36,53 +42,69 @@ import "../styles/review.css";
     </div>
     <section class="app product" aria-label="Demo inbox">
       <aside>
-        <h3>Inbox</h3>
-        <div class="tabs" hidden>
-          <button type="button" aria-pressed="true" data-filter="mine">Mine</button>
-          <button type="button" aria-pressed="false" data-filter="following">Following</button>
-          <button type="button" aria-pressed="false" data-filter="mentions">Mentions</button>
+        <div class="list-head">
+          <h3>Inbox</h3>
+          <div class="tabs" hidden>
+            <button type="button" aria-pressed="true" data-filter="mine">Mine</button>
+            <button type="button" aria-pressed="false" data-filter="following">Following</button>
+            <button type="button" aria-pressed="false" data-filter="mentions">Mentions</button>
+          </div>
         </div>
         <div class="empty" aria-live="polite" hidden></div>
         <div id="threads"></div>
       </aside>
       <article>
-        <div class="bar">
-          <button class="back" type="button" hidden>← Inbox</button>
-          <span class="status"><i></i>Open</span>
-          <button type="button" id="resolve" hidden>Resolve</button>
-          <a id="onpage" href="#review">Open on site <Arrow /></a>
+        <div class="tbar">
+          <button class="dbtn ghost icon back" type="button" aria-label="Inbox" hidden set:html={dash.back} />
+          <span class="dstatus"><Fragment set:html={marker(false)} /><span class="word">Open</span></span>
+          <button type="button" id="resolve" class="dbtn" hidden><Fragment set:html={dash.check} /><span>Resolve</span></button>
+          <span class="grow"></span>
+          <span class="menu-anchor">
+            <button type="button" id="more" class="dbtn ghost icon" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="moremenu" hidden set:html={dash.more} />
+            <span class="dmenu" id="moremenu" role="menu" aria-label="More actions" hidden><button type="button" id="follow" role="menuitemcheckbox" aria-checked="false" tabindex="-1">Follow thread<Fragment set:html={dash.check} /></button></span>
+          </span>
         </div>
         <div class="content">
-          <div class="path">Overmark <span>/</span> Home<button type="button" id="follow" hidden>Follow</button></div>
           <div id="conversation">
-            <div class="message"><div class="author">You</div><div>{seeds[0].text}</div></div>
-            <div class="message"><div class="author agent">Agent <em>API key</em></div><div>{agentReply}</div></div>
+            <div class="entry"><div class="entry-head"><span class="avatar t1" aria-hidden="true">Y</span><span class="name">You</span></div><p class="body">{seeds[0].text}</p></div>
+            <div class="pageline">
+              <span class="part">Overmark</span><span class="part title" id="pagetitle">Home</span><span class="part path">/</span>
+              <a id="onpage" class="dlink" href="#review"><Fragment set:html={dash.external} />Open on site</a>
+            </div>
+            <p class="ticks"><span id="snippet">here.</span></p>
+            <dl><dt>Element</dt><dd id="selector" class="code">#here</dd><dt hidden id="dimensions">Viewport</dt><dd id="viewport"></dd></dl>
+            <ol class="replies" aria-label="Replies"><li class="entry"><div class="entry-head"><span class="avatar key" aria-hidden="true" set:html={dash.key} /><span class="name">Agent</span><span class="badge">API key</span></div><p class="body">{agentReply}</p></li></ol>
           </div>
-          <dl><div><dt>Selector</dt><dd id="selector">span#here</dd></div><div hidden id="dimensions"><dt>Viewport</dt><dd id="viewport"></dd></div></dl>
         </div>
-        <Reply where="in inbox" />
+        <Reply variant="dashboard" where="in inbox" />
       </article>
     </section>
   </div>
 </section>
 <section id="marks" aria-label="Comment pins"></section>
 <div class="outline" hidden aria-hidden="true"><span></span></div>
-<div class="picker" hidden><span>Choose an element</span><button type="button">Cancel</button></div>
-<div id="stem" hidden></div>
-<div class="product root" id="popover" hidden role="dialog" aria-label="Demo thread">
-  <div class="bar">
-    <span class="status"><i></i>Open</span>
-    <a id="see" href="#inbox">View in inbox <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10l-4-4M13 8l-4 4"/></svg></a>
-    <button id="close" type="button" aria-label="Close thread"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
-  </div>
-  <div id="widget"></div>
-  <Reply where="on page" />
+<div class="product root hintbar" role="toolbar" aria-label="Click anything to comment" hidden>
+  <span class="hint-text">Click anything to comment</span><span class="tb-divider" aria-hidden="true"></span>
+  <button type="button" class="btn"><Fragment set:html={widget.close} />Cancel</button>
 </div>
-<dialog class="product root" id="composer" aria-label="Demo comment">
-  <form method="dialog">
-    <label for="draft">New comment</label><code id="chosen"></code>
-    <textarea id="draft" placeholder="Leave a comment…" rows="3" maxlength="10000" required></textarea>
-    <div><button type="button">Cancel</button><button type="submit" class="submit" disabled>Comment</button></div>
+<div id="stem" hidden></div>
+<div class="product root layer" id="popover" hidden role="dialog" aria-label="Demo thread">
+  <div class="thread-head">
+    <span class="status-btn"><span class="dot" aria-hidden="true"></span><span class="word">Open</span></span>
+    <button type="button" class="btn small" id="wresolve"><Fragment set:html={widget.check} /><span>Resolve</span></button>
+    <span class="grow"></span>
+    <a id="see" class="btn small icon-only" href="#inbox" aria-label="View in inbox" title="View in inbox"><Fragment set:html={widget.inbox} /></a>
+    <button type="button" id="wfollow" class="btn small icon-only" aria-pressed="false" aria-label="Follow thread" title="Follow thread" set:html={widget.bell} />
+    <button type="button" id="close" class="btn small icon-only" aria-label="Close thread" set:html={widget.close} />
+  </div>
+  <div id="widget" class="thread-scroll"></div>
+  <Reply variant="widget" where="on page" />
+</div>
+<dialog class="product root layer composer" id="composer" aria-label="New comment">
+  <div class="layer-head"><h2 class="layer-title">New comment</h2><button type="button" class="btn icon-only" aria-label="Cancel" data-cancel set:html={widget.close} /></div>
+  <form method="dialog" class="composer-form">
+    <textarea id="draft" class="input" aria-label="Comment" placeholder="What should change here?" rows="3" maxlength="10000" required></textarea>
+    <div class="composer-foot"><span class="hint send-hint">⌘↵ to send</span><button type="button" class="btn" data-cancel>Cancel</button><button type="submit" class="btn btn-primary submit" disabled>Comment</button></div>
   </form>
 </dialog>
 <div id="notice" class="sr" role="status"></div>

@@ -12,4 +12,5 @@ const vars = [
     palette.light[source],
   ]),
 ];
-export const demoStyles = `.product{${vars.map(([key, value]) => `--${key}:${value}`).join(";")}}`;
+// The product's colours, shape and motion for the demo's surfaces and its pins (#marks).
+export const demoStyles = `.product,#marks{${vars.map(([key, value]) => `--${key}:${value}`).join(";")}}`;

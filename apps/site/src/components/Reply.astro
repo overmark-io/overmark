@@ -1,9 +1,24 @@
 ---
+import { widget } from "../demo/icons";
+
+// The reply field: `widget` is the thread popover's reply box (packages/widget ui/Thread.tsx
+// ReplyBox), `dashboard` the inbox's reply card (apps/dashboard comments/Composer.tsx).
 interface Props {
   where: string;
+  variant: "widget" | "dashboard";
 }
+const { where, variant } = Astro.props;
 ---
-<form class="reply" hidden>
-  <input aria-label={`Reply ${Astro.props.where}`} placeholder="Reply" required maxlength="10000" autocomplete="off" />
-  <button type="submit" aria-label="Send reply" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3.5M4 7.25 8 3.25l4 4"/></svg></button>
-</form>
+{variant === "widget" ? (
+  <form class="reply reply-box" hidden>
+    <textarea class="input" aria-label={`Reply ${where}`} placeholder="Reply" rows="1" required maxlength="10000" autocomplete="off"></textarea>
+    <button type="submit" class="btn btn-primary icon-only send" aria-label="Send reply" disabled set:html={widget.send} />
+  </form>
+) : (
+  <div class="reply-wrap">
+    <form class="reply reply-card" hidden>
+      <textarea aria-label={`Reply ${where}`} placeholder="Reply…" rows="1" required maxlength="10000" autocomplete="off"></textarea>
+      <div class="reply-foot"><span aria-hidden="true" class="send-keys">⌘ ↵</span><button type="submit" class="dbtn sm" disabled>Reply</button></div>
+    </form>
+  </div>
+)}
