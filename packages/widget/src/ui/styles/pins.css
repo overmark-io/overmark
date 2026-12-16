@@ -55,7 +55,7 @@
   border-radius: 50% 50% 50% 4px;
   background: var(--om-pin-open);
   box-shadow: var(--om-pin-ring);
-  color: var(--om-on-pin);
+  color: var(--om-pin-white);
   font-size: 11px;
   line-height: 1;
   font-weight: 700;
@@ -73,6 +73,12 @@
     opacity: 0;
     scale: 0.9;
   }
+}
+
+/* Open is orange: its number, on the pin and the list's glyph, is ink in both themes. */
+.s-open .pin-face,
+.glyph.s-open {
+  color: var(--om-pin-ink);
 }
 
 .pin.s-in_progress .pin-face {
@@ -160,7 +166,7 @@
   border-radius: 9999px;
   background: var(--om-pin-ink);
   box-shadow: var(--om-pin-ring);
-  color: var(--om-on-pin);
+  color: var(--om-pin-white);
   font-size: 11px;
   line-height: 1;
   font-weight: 700;

@@ -36,8 +36,8 @@ describe("token generation", () => {
     const map = new Map(WIDGET_MAP);
     expect(map.get("unread")).toBe("unread");
     expect(map.get("accent")).toBe("primary");
-    // Open stays Overmark blue: the primary turned ink, the status must not follow it.
-    expect(map.get("status-open")).toBe("brand");
+    // Open is orange, as the pins: never the ink primary, never the blue brand.
+    expect(map.get("status-open")).toBe("statusOpen");
     expect(map.get("status-progress")).toBe("statusProgress");
     expect(map.get("status-resolved")).toBe("statusResolved");
   });
@@ -50,7 +50,9 @@ describe("token generation", () => {
       expect(darkPart).not.toContain(`--om-${name}:`);
     }
     expect(new Map(WIDGET_PIN_MAP).get("pin-unread")).toBe("unread");
-    expect(new Map(WIDGET_PIN_MAP).get("pin-open")).toBe("brand");
+    expect(new Map(WIDGET_PIN_MAP).get("pin-open")).toBe("statusOpen");
+    // Open pins and glyphs take their numbers in ink, the light foreground (theme.test.ts).
+    expect(new Map(WIDGET_PIN_MAP).get("pin-ink")).toBe("foreground");
   });
 });
 

@@ -50,6 +50,17 @@
   color: var(--om-fg-3);
 }
 
+/* Resolve: green label on its soft green tint (the resolved hue); hover and press mix in 12 % of
+   the label. */
+.btn.resolve {
+  background: var(--om-resolve);
+  color: var(--om-on-resolve);
+}
+
+.btn.resolve:active:not([aria-disabled="true"]) {
+  background: color-mix(in oklch, var(--om-resolve) 88%, var(--om-on-resolve));
+}
+
 .btn.block {
   width: 100%;
 }
@@ -77,6 +88,9 @@
   }
   .btn.primary:hover:not([aria-disabled="true"]) {
     background: var(--om-accent-hover);
+  }
+  .btn.resolve:hover:not([aria-disabled="true"]) {
+    background: color-mix(in oklch, var(--om-resolve) 88%, var(--om-on-resolve));
   }
 }
 

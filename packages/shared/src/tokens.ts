@@ -6,9 +6,14 @@
 // generated files are never edited by hand. Zod-free: the widget's build reads it too.
 // Neutrals are zinc-tinted (hue 286, chroma ≤ 0.008) and opaque, so the contrast tests can read
 // them; alpha lives only in shadows and the backdrop. Ink is the primary, Overmark blue (`brand`)
-// marks what needs attention.
+// marks links, focus, unread and info. Open comments (pins, glyphs, the Open marker) are orange,
+// `statusOpen`, with the light foreground's ink for numbers in both themes. `resolve*` is the
+// Resolve button's soft green on the resolved hue; its hover mixes in 12 % of the foreground.
 
-/** Decorative survey marks only, never a status or a text colour. */
+/**
+ * Decorative survey marks only, never a status or a text colour: open pins and the Open status
+ * use the palette's `statusOpen`, tuned from this hue for contrast.
+ */
 export const signal = "oklch(0.677 0.208 39)";
 
 /** Light primary in sRGB for email clients and colour inputs that require hex. */
@@ -39,11 +44,14 @@ const light = {
   unread: "oklch(0.503 0.169 259)",
   mention: "oklch(0.488 0.151 38)",
   mentionBg: "oklch(0.959 0.018 43)",
+  statusOpen: "oklch(0.677 0.208 39)",
   statusProgress: "oklch(0.536 0.128 58)",
   statusResolved: "oklch(0.513 0.12 154)",
   onStatus: "oklch(1 0 0)",
   ok: "oklch(0.513 0.12 154)",
   okSoft: "oklch(0.96 0.02 160)",
+  resolve: "oklch(0.965 0.03 154)",
+  resolveForeground: "oklch(0.44 0.11 154)",
   warn: "oklch(0.515 0.123 58)",
   warnStrong: "oklch(0.475 0.113 58)",
   warnSoft: "oklch(0.964 0.022 70)",
@@ -95,11 +103,14 @@ const dark: Theme = {
   unread: "oklch(0.72 0.135 257)",
   mention: "oklch(0.806 0.112 34)",
   mentionBg: "oklch(0.271 0.028 37)",
+  statusOpen: "oklch(0.75 0.15 39)",
   statusProgress: "oklch(0.823 0.136 68)",
   statusResolved: "oklch(0.789 0.106 157)",
   onStatus: "oklch(0.201 0.004 286)",
   ok: "oklch(0.789 0.106 157)",
   okSoft: "oklch(0.262 0.03 158)",
+  resolve: "oklch(0.29 0.055 157)",
+  resolveForeground: "oklch(0.789 0.106 157)",
   warn: "oklch(0.823 0.136 68)",
   warnStrong: "oklch(0.823 0.136 68)",
   warnSoft: "oklch(0.265 0.028 71)",
@@ -161,7 +172,6 @@ const DASHBOARD_ALIASES: [string, string][] = [
   ["sidebar-accent-foreground", "var(--foreground)"],
   ["sidebar-border", "var(--border)"],
   ["sidebar-ring", "var(--ring)"],
-  ["status-open", "var(--brand)"],
 ];
 
 /** Shape and motion as custom properties (`--shape-md`, `--ease-out`, `--dur-1`…). */
@@ -205,12 +215,14 @@ export const WIDGET_MAP: [string, keyof Theme][] = [
   ["on-accent", "primaryForeground"],
   ["danger", "destructive"],
   ["on-danger", "destructiveForeground"],
+  ["resolve", "resolve"],
+  ["on-resolve", "resolveForeground"],
   ["warn", "warn"],
   ["ok", "ok"],
   ["unread", "unread"],
   ["mention", "mention"],
   ["mention-bg", "mentionBg"],
-  ["status-open", "brand"],
+  ["status-open", "statusOpen"],
   ["status-progress", "statusProgress"],
   ["status-resolved", "statusResolved"],
   ["status-pending", "mutedForeground"],
@@ -221,18 +233,18 @@ export const WIDGET_MAP: [string, keyof Theme][] = [
 
 /**
  * Pins, cluster badges and their unread dot sit on the customer's page, not on a widget
- * surface, and the page's colours are unknown: they keep the light palette's saturated fills
- * with white glyphs in both themes (a white ring and a drop separate them from any page).
+ * surface, and the page's colours are unknown: they keep the light palette's saturated fills in
+ * both themes, ink (`pin-ink`) numbers on the orange open pin and white glyphs on the others (a
+ * white ring and a drop separate them from any page).
  */
 export const WIDGET_PIN_MAP: [string, keyof Theme][] = [
-  ["pin-open", "brand"],
+  ["pin-open", "statusOpen"],
   ["pin-progress", "statusProgress"],
   ["pin-resolved", "statusResolved"],
   ["pin-pending", "mutedForeground"],
   ["pin-failed", "destructive"],
   ["pin-unread", "unread"],
   ["pin-ink", "foreground"],
-  ["on-pin", "onStatus"],
 ];
 
 /**

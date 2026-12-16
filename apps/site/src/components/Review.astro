@@ -57,7 +57,7 @@ import "../styles/review.css";
         <div class="tbar">
           <button class="dbtn ghost icon back" type="button" aria-label="Inbox" hidden set:html={dash.back} />
           <span class="dstatus"><Fragment set:html={marker(false)} /><span class="word">Open</span></span>
-          <button type="button" id="resolve" class="dbtn" hidden><Fragment set:html={dash.check} /><span>Resolve</span></button>
+          <button type="button" id="resolve" class="dbtn resolve" hidden><Fragment set:html={dash.check} /><span>Resolve</span></button>
           <span class="grow"></span>
           <span class="menu-anchor">
             <button type="button" id="more" class="dbtn ghost icon" aria-label="More actions" aria-haspopup="menu" aria-expanded="false" aria-controls="moremenu" hidden set:html={dash.more} />
@@ -91,7 +91,7 @@ import "../styles/review.css";
 <div class="product root layer" id="popover" hidden role="dialog" aria-label="Demo thread">
   <div class="thread-head">
     <span class="status-btn"><span class="dot" aria-hidden="true"></span><span class="word">Open</span></span>
-    <button type="button" class="btn small" id="wresolve"><Fragment set:html={widget.check} /><span>Resolve</span></button>
+    <button type="button" class="btn small resolve" id="wresolve"><Fragment set:html={widget.check} /><span>Resolve</span></button>
     <span class="grow"></span>
     <a id="see" class="btn small icon-only" href="#inbox" aria-label="View in inbox" title="View in inbox"><Fragment set:html={widget.inbox} /></a>
     <button type="button" id="wfollow" class="btn small icon-only" aria-pressed="false" aria-label="Follow thread" title="Follow thread" set:html={widget.bell} />

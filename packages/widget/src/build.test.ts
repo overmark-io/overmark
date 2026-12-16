@@ -12,11 +12,11 @@ import { type BuildResult, buildWidget } from "../build";
 
 const LOADER_BUDGET = 2048;
 /**
- * 50 kB gzip (51 200 bytes): raised from 45 kB after build step 4's review (deviation C1), then
- * from 48 kB for the movable toolbar (owner, 2026-11-21; widget design §14). Not to be raised
- * further without asking the owner.
+ * 51 264 bytes gzip: raised from 45 kB after build step 4's review (deviation C1), from 48 kB for
+ * the movable toolbar (owner, 2026-11-21; widget design §14), then by 64 B from 50 kB for the green
+ * Resolve button (owner, 2026-12-16). Not to be raised further without asking the owner.
  */
-const APP_BUDGET = 50 * 1024;
+const APP_BUDGET = 50 * 1024 + 64;
 /**
  * The capture chunk (screenshots design §4.1): 20 kB gzip (20 480 bytes), raised from 18 kB by
  * the owner on 2026-11-22 for the review fixes (lightbox Remove, wider redaction; R-fixes).

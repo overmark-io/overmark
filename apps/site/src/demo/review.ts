@@ -291,6 +291,11 @@ function render(compact = false) {
   find("#resolve").innerHTML =
     `${selected.resolved ? dash.reopen : dash.check}<span>${verb}</span>`;
   find("span", find("#wresolve")).textContent = verb;
+  // Resolve is the soft green button in both; Reopen is the dashboard's secondary button and the
+  // widget's plain one.
+  find("#resolve").classList.toggle("resolve", !selected.resolved);
+  find("#resolve").classList.toggle("secondary", selected.resolved);
+  find("#wresolve").classList.toggle("resolve", !selected.resolved);
   const entries: Entry[] = [{ text: selected.text, at: selected.at }, ...selected.replies];
   const pop = find("#widget");
   pop.replaceChildren();

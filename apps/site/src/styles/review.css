@@ -391,6 +391,10 @@
   background: var(--om-bg-3);
   color: var(--om-fg-3);
 }
+.btn.resolve {
+  background: var(--om-resolve);
+  color: var(--om-on-resolve);
+}
 .btn.icon-only {
   width: var(--om-control);
   padding: 0;
@@ -431,6 +435,9 @@
   .btn.btn-primary:hover:enabled {
     background: var(--om-accent-hover);
   }
+  .btn.resolve:hover:enabled {
+    background: color-mix(in oklch, var(--om-resolve) 88%, var(--om-on-resolve));
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .btn {
@@ -445,6 +452,9 @@
   }
   .btn.btn-primary:active:enabled {
     background: var(--om-accent-hover);
+  }
+  .btn.resolve:active:enabled {
+    background: color-mix(in oklch, var(--om-resolve) 88%, var(--om-on-resolve));
   }
 }
 .input {
@@ -765,7 +775,7 @@
   box-shadow:
     0 0 0 2px var(--om-pin-white),
     0 2px 6px oklch(0 0 0 / 0.3);
-  color: var(--om-on-pin);
+  color: var(--om-pin-ink);
   font-size: 11px;
   line-height: 1;
   font-weight: 700;
@@ -777,6 +787,7 @@
 }
 .s-resolved .pin-face {
   background: var(--om-pin-resolved);
+  color: var(--om-pin-white);
 }
 .pin-face svg {
   width: 14px;
@@ -954,7 +965,7 @@
   height: 14px;
 }
 .marker .fill {
-  fill: var(--brand);
+  fill: var(--status-open);
   stroke: none;
 }
 .marker.resolved .fill {
@@ -1076,6 +1087,16 @@
   color: var(--muted-foreground);
   box-shadow: none;
 }
+.dbtn.resolve {
+  background: var(--resolve);
+  color: var(--resolve-foreground);
+  box-shadow: none;
+}
+.dbtn.secondary {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow-1);
+}
 .dbtn.ghost {
   background: none;
   box-shadow: none;
@@ -1094,6 +1115,12 @@
 @media (hover: hover) and (pointer: fine) {
   .dbtn:hover:enabled {
     background: var(--primary-hover);
+  }
+  .dbtn.resolve:hover:enabled {
+    background: color-mix(in oklch, var(--resolve) 88%, var(--resolve-foreground));
+  }
+  .dbtn.secondary:hover:enabled {
+    background: var(--muted);
   }
   .dbtn.ghost:hover:enabled,
   .dbtn.ghost[aria-expanded="true"] {

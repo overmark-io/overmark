@@ -64,6 +64,8 @@
   --color-on-status: var(--on-status);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
+  --color-resolve: var(--resolve);
+  --color-resolve-foreground: var(--resolve-foreground);
   --color-warn: var(--warn);
   --color-warn-strong: var(--warn-strong);
   --color-warn-soft: var(--warn-soft);

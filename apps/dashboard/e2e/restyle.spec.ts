@@ -85,7 +85,7 @@ for (const coarse of [false, true]) {
     await expect(page.getByRole("button", { name: "Element details" })).toBeVisible();
     checks.push(
       ["status segment", "[data-slot=toggle-group-item]"],
-      ["Resolve", "[data-thread] [data-slot=button][data-variant=default]"],
+      ["Resolve", "[data-thread] [data-slot=button][data-variant=resolve]"],
       ["More actions", "[aria-label='More actions']"],
       ["Element details", "[data-slot=collapsible-trigger]"],
       ["Open on site", "[data-variant=link]"],

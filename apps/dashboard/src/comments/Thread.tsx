@@ -439,6 +439,7 @@ function ThreadHeader({
       )}
       {c.canManage ? (
         <Button
+          variant={c.status === "resolved" ? "secondary" : "resolve"}
           className="flex-none"
           {...writeProps}
           onClick={() => t.setStatus(c.status === "resolved" ? "open" : "resolved")}

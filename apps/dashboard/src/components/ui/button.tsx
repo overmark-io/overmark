@@ -6,7 +6,7 @@ import { cn } from "#lib/utils";
 // Button: drawn 28 / 32 / 36 px, the hit area extended by `::before` to 40 px on fine pointers
 // and 44 px on coarse ones, so the visual size stays. Ink primary with a one-pixel inner
 // highlight (no gradient image); secondary is the panel colour on a ring shadow; destructive is
-// red text on its soft tint. Colours change in 140 ms, the press scales to 0.97 in 160 ms.
+// red text on its soft tint; resolve is green text on its soft green tint. Colours change in 140 ms, the press scales to 0.97 in 160 ms.
 // Disabled and pending (`aria-disabled`) read as a muted fill with muted text, not opacity (faint
 // text there is 4.3:1, under AA).
 
@@ -30,6 +30,8 @@ const buttonVariants = cva(
           "bg-background text-foreground shadow-1 hover:not-aria-disabled:bg-muted aria-expanded:bg-muted disabled:bg-muted aria-disabled:bg-muted",
         ghost:
           "text-foreground hover:not-aria-disabled:bg-muted aria-expanded:bg-muted [&_svg]:text-muted-foreground hover:[&_svg]:text-foreground",
+        resolve:
+          "bg-resolve text-resolve-foreground hover:not-aria-disabled:bg-[color-mix(in_oklch,var(--resolve)_88%,var(--resolve-foreground))] aria-expanded:bg-[color-mix(in_oklch,var(--resolve)_88%,var(--resolve-foreground))] disabled:bg-muted aria-disabled:bg-muted",
         destructive:
           "bg-danger-soft text-destructive hover:not-aria-disabled:bg-[color-mix(in_oklch,var(--danger-soft)_80%,var(--destructive))] disabled:bg-muted aria-disabled:bg-muted",
         link: "text-brand underline decoration-[color-mix(in_oklch,currentColor_40%,transparent)] underline-offset-[3px] hover:decoration-current",

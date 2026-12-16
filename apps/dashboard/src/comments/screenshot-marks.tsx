@@ -3,8 +3,8 @@ import { Button } from "#components/ui/button";
 import { cn } from "#lib/utils";
 
 // What the screenshot figure and the viewer both draw (screenshots design §7.3): the pin at the
-// click point (Overmark blue, as on the site; the ink primary would hide it on dark pages) and
-// the Highlight toggle.
+// click point (the open status's orange, as the widget's pins and the site; the ink primary would
+// hide it on dark pages) and the Highlight toggle.
 
 /**
  * The widget's pin (dashboard design §9.6), its point at the click: the shape's bottom-left
@@ -35,7 +35,7 @@ export function Pin({
     >
       <path
         d="M9 1a8 8 0 0 1 0 16H3a2 2 0 0 1-2-2V9a8 8 0 0 1 8-8z"
-        fill="var(--brand)"
+        fill="var(--status-open)"
         stroke="var(--background)"
         strokeWidth="1.5"
       />

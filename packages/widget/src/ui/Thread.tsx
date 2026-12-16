@@ -491,7 +491,7 @@ export function Thread() {
         {c.canManage && (
           <button
             type="button"
-            class="btn small resolve-btn"
+            class={c.status === "resolved" ? "btn small" : "btn small resolve"}
             aria-busy={t.busy.status || undefined}
             onClick={() => part.thread.setStatus(c.status === "resolved" ? "open" : "resolved")}
           >

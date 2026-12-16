@@ -67,13 +67,14 @@ const TEXT: [string, string][] = [
   ["destructive", "danger-soft"],
   ["destructive-foreground", "destructive"],
   ["mention", "mention-bg"],
-  ["on-status", "status-open"],
   ["on-status", "status-progress"],
   ["on-status", "status-resolved"],
   ["ok", "background"],
   ["ok", "ok-soft"],
   ["warn-strong", "warn-soft"],
-  // Overmark blue: links, open status, info notices.
+  // The Resolve button: green label on its soft green fill.
+  ["resolve-foreground", "resolve"],
+  // Overmark blue: links, unread, info notices.
   ["brand", "background"],
   ["brand", "canvas"],
   ["brand", "brand-soft"],
@@ -103,9 +104,8 @@ const NON_TEXT: [string, string][] = [
   ["status-progress", "background"],
   ["status-resolved", "background"],
   ["faint", "muted"],
-  // The ink button's edge on the panel, and the open glyph on its fill.
+  // The ink button's edge on the panel; the open marker (orange) on the page.
   ["primary", "background"],
-  ["on-status", "status-open"],
   ["status-open", "background"],
   // Choice cards: the selected ring and filled dot in ink, on the accent fill (review B1).
   ["primary", "accent"],
@@ -129,6 +129,14 @@ describe.each([
 
   it.each(NON_TEXT)("non-text: %s on %s ≥ 3", (fg, bg) => {
     expect(contrast(resolve(vars, fg), resolve(vars, bg))).toBeGreaterThanOrEqual(3);
+  });
+
+  // Open pins and the widget's open glyph carry their number in the light ink in both themes
+  // (WIDGET_PIN_MAP `pin-ink`), so the number is text on the orange.
+  it("text: the light ink on status-open ≥ 4.5", () => {
+    expect(
+      contrast(resolve(light, "foreground"), resolve(vars, "status-open")),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("the system-dark block equals the explicit dark block", () => {

@@ -34,6 +34,8 @@ const merge = extendTailwindMerge({
         "on-status",
         "ok",
         "ok-soft",
+        "resolve",
+        "resolve-foreground",
         "warn",
         "warn-strong",
         "warn-soft",

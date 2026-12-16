@@ -52,7 +52,7 @@
   overflow: hidden;
   border-radius: 5px;
   background: var(--om-pin-open);
-  color: var(--om-on-pin);
+  color: var(--om-pin-ink);
   font-size: 11px;
   line-height: 16px;
   font-weight: 500;
