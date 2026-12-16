@@ -100,7 +100,11 @@ export function Plans({ orgs }: { orgs: InstanceOrganization[] }) {
                     <div className="flex flex-wrap gap-1">
                       {b && (
                         <Badge variant={b.access === "read_only" ? "warning" : "neutral"}>
-                          {b.reason === "suspended" ? "Suspended" : status[b.status]}
+                          {b.reason === "suspended"
+                            ? "Suspended"
+                            : b.overrideUntil
+                              ? "Complimentary"
+                              : status[b.status]}
                         </Badge>
                       )}
                       {deletable(o) && <Badge variant="destructive">May be deleted</Badge>}
